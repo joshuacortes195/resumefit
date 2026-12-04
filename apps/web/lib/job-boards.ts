@@ -1,7 +1,8 @@
 // a company's public job board and which system it runs on
-export type Board = { company: string; source: "greenhouse" | "lever" | "ashby"; token: string; domain: string };
+export type Board = { company: string; source: "greenhouse" | "lever" | "ashby" | "smartrecruiters"; token: string; domain: string };
 
 // companies whose openings we read. each one publishes them through a free, public feed meant for exactly this.
+// companies on workday (general atomics, northrop grumman, edwards lifesciences and most big employers) have no such feed and are left out.
 // every entry here was checked and answering when it was added. a board that stops answering is simply skipped
 export const BOARDS: Board[] = [
   { company: "Dropbox", source: "greenhouse", token: "dropbox", domain: "dropbox.com" },
@@ -163,4 +164,20 @@ export const BOARDS: Board[] = [
   { company: "Tennr", source: "ashby", token: "tennr", domain: "tennr.com" },
   { company: "Commure", source: "ashby", token: "commure", domain: "commure.com" },
   { company: "Alan", source: "ashby", token: "alan", domain: "alan.com" },
+  // defense, space, robotics and medical device companies, most of them in southern california. added 2026-12-04, each one answered with open jobs
+  { company: "Anduril", source: "greenhouse", token: "andurilindustries", domain: "anduril.com" },
+  { company: "Varda Space Industries", source: "greenhouse", token: "vardaspace", domain: "varda.com" },
+  { company: "Epirus", source: "greenhouse", token: "epirus", domain: "epirusinc.com" },
+  { company: "Vast", source: "greenhouse", token: "vast", domain: "vastspace.com" },
+  { company: "Divergent", source: "greenhouse", token: "divergent", domain: "divergent3d.com" },
+  { company: "Czinger", source: "greenhouse", token: "czinger", domain: "czinger.com" },
+  { company: "CHAOS Industries", source: "greenhouse", token: "chaosindustries", domain: "chaosinc.com" },
+  { company: "Mach Industries", source: "greenhouse", token: "machindustries", domain: "machindustries.com" },
+  { company: "Inversion Space", source: "greenhouse", token: "inversionspace", domain: "inversionspace.com" },
+  { company: "Hermeus", source: "lever", token: "hermeus", domain: "hermeus.com" },
+  { company: "Rivian and Volkswagen Group Technologies", source: "ashby", token: "rivianvw.tech", domain: "rivianvw.tech" },
+  { company: "Northwood Space", source: "ashby", token: "northwoodspace", domain: "northwoodspace.io" },
+  { company: "Serve Robotics", source: "ashby", token: "serverobotics", domain: "serverobotics.com" },
+  // smartrecruiters boards. masimo and resmed also answer there, but only with jobs from 2016 and 2018, so they are left out
+  { company: "Intuitive Surgical", source: "smartrecruiters", token: "Intuitive", domain: "intuitive.com" },
 ];

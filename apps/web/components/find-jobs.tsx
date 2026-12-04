@@ -294,7 +294,7 @@ export function FindJobs({ resumes, autoApply = false }: { resumes: ResumeOption
                   <CompanyLogo company={selected.company} domain={selected.domain} size={48} />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-xl font-semibold">{selected.title}</h2>
-                    <p className="mt-0.5 text-muted">{[selected.company, selected.location, age(selected.postedAt), selected.via ? `found on ${selected.via}` : ""].filter(Boolean).join(", ")}</p>
+                    <p className="mt-0.5 text-muted">{[selected.company, selected.location, age(selected.postedAt), selected.via ? `found on ${selected.via}` : "", selected.trackers?.length ? `listed on ${selected.trackers.join(" and ")}` : ""].filter(Boolean).join(", ")}</p>
                     <p className="mt-2">
                       <FitBadge fit={selected.fit} />
                     </p>

@@ -1,12 +1,15 @@
-import { like } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { countSkills, looksLikeTitle, parseResume, yearsWanted, type SkillTerm } from "@resumefit/scoring";
 import { HARD_SKILLS } from "@resumefit/skills-data";
 import { getDb, schema } from "@/db";
 import { BOARDS, type Board } from "@/lib/job-boards";
+import { isShortLink, parseSpeedyTable, parseVanshListings, resolveShortLinks, TRACKERS, type Tracker, type TrackerListing } from "@/lib/internship-trackers";
+import { samePosting } from "@/lib/data/jobs";
 import { webLink } from "@/lib/safe-link";
 import { testSwitch } from "@/lib/env";
 
 export { BOARDS, type Board } from "@/lib/job-boards";
+export { TRACKERS, type Tracker } from "@/lib/internship-trackers";
 export { fitLabel } from "@/lib/fit";
 
 // one opening as we keep it: small enough to hold thousands, with the skills it asks for worked out ahead of time
@@ -27,6 +30,10 @@ export type FeedJob = {
   intern: boolean;
   // the job site a live search found it on, when it did not come from a company's own board
   via?: string;
+  // the github internship lists that also list it, by name
+  trackers?: string[];
+  // when a refresh first saved it, so "new since" never misses a job or shows one twice
+  firstSeenAt?: string;
 };
 
 // the character a numbered code like &#39; stands for, nothing when the number is not a real character
@@ -97,6 +104,13 @@ export function htmlToText(html: string): string {
 type Raw = Record<string, unknown>;
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
+// a plain text file, like a readme
+async function getText(url: string, timeoutMs = 15_000): Promise<string> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { "User-Agent": "ResumeFit job search" } });
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+  return response.text();
+}
+
 async function getJson(url: string, timeoutMs = 15_000): Promise<unknown> {
   const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { Accept: "application/json", "User-Agent": "ResumeFit job search" } });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
@@ -149,6 +163,17 @@ export async function fetchBoard(board: Board): Promise<FeedJob[]> {
       const location = text(categories.location);
       return make(job.id, text(job.text), location, text(job.workplaceType) === "remote" || /remote/i.test(location), text(job.hostedUrl), typeof job.createdAt === "number" ? new Date(job.createdAt).toISOString() : null, `${text(job.descriptionPlain)}\n${lists}`);
     });
+  } else if (board.source === "smartrecruiters") {
+    // its list comes in pages of a hundred and has no descriptions, those are fetched one job at a time when someone opens it
+    const first = (await getJson(`https://api.smartrecruiters.com/v1/companies/${board.token}/postings?limit=100`, 25_000)) as { totalFound?: number; content?: Raw[] };
+    const pages = Math.min(9, Math.ceil(((first.totalFound ?? 0) - 100) / 100));
+    const rest = await Promise.all(Array.from({ length: Math.max(0, pages) }, (_, page) => getJson(`https://api.smartrecruiters.com/v1/companies/${board.token}/postings?limit=100&offset=${(page + 1) * 100}`, 25_000).catch(() => ({})) as Promise<{ content?: Raw[] }>));
+    const all = [first, ...rest].flatMap((page) => page.content ?? []);
+    jobs = pick(all, (job) => text(job.name)).map((job) => {
+      const place = (job.location as Raw | undefined) ?? {};
+      const location = text(place.fullLocation) || [text(place.city), text(place.region)].filter(Boolean).join(", ");
+      return make(job.id, text(job.name), location, place.remote === true, `https://jobs.smartrecruiters.com/${board.token}/${String(job.id)}`, text(job.releasedDate) || null, "");
+    });
   } else {
     const data = (await getJson(`https://api.ashbyhq.com/posting-api/job-board/${board.token}`, 25_000)) as { jobs?: Raw[] };
     jobs = pick(
@@ -167,36 +192,146 @@ const OFFLINE = () => testSwitch("JOB_FEED_OFFLINE") === "1";
 const STALE_AFTER = 3 * 60 * 60 * 1000;
 const RETRY_AFTER = 60 * 60 * 1000;
 const feedKey = (board: Board) => `feed:${board.source}:${board.token}`;
+const trackerKey = (tracker: Tracker) => `feed:tracker:${tracker.id}`;
+// where the short links we have followed are remembered, short link to real posting
+const LINKS_KEY = "tracker-links";
 
-// fetches the companies whose saved openings are oldest or missing, until the time allowed runs out.
+// one thing the refresh keeps current: a company board or an internship list, with how to fetch it
+type FeedSource = { key: string; fetch: (previous: FeedJob[]) => Promise<FeedJob[]> };
+
+// stamps each job with when we first saw it. a job seen before keeps its stamp. the first time a source is ever saved
+// its jobs count as seen when they were posted, so the dashboard does not get the whole list as "new" on day one
+export function stampFirstSeen(jobs: FeedJob[], previous: FeedJob[], now: string): FeedJob[] {
+  const before = new Map(previous.map((job) => [job.id, job]));
+  return jobs.map((job) => {
+    const old = before.get(job.id);
+    const firstSeenAt = old ? (old.firstSeenAt ?? old.postedAt ?? now) : previous.length === 0 ? (job.postedAt ?? now) : now;
+    return { ...job, firstSeenAt };
+  });
+}
+
+// turns an internship list's listings into feed jobs. vanshb03's short links are swapped for the real posting once we know it,
+// and a speedyapply date, which is only worked out from an age like "3d", stays the one from the first time we saw the job
+export function trackerJobs(tracker: Tracker, listings: TrackerListing[], previous: FeedJob[], links: Record<string, string>): FeedJob[] {
+  const before = new Map(previous.map((job) => [job.id, job]));
+  return listings.map((listing) => {
+    const id = `tracker:${tracker.id}:${listing.key}`;
+    return {
+      id,
+      title: listing.title.slice(0, 200),
+      company: listing.company.slice(0, 200),
+      domain: "",
+      location: listing.location.slice(0, 120),
+      remote: /\bremote\b/i.test(listing.location),
+      url: links[listing.url] ?? listing.url,
+      postedAt: tracker.kind === "markdown" ? (before.get(id)?.postedAt ?? listing.postedAt) : listing.postedAt,
+      skills: skillsIn(listing.title, ""),
+      intern: true,
+      trackers: [tracker.label],
+    };
+  });
+}
+
+// reads one internship list, following a batch of its short links on the way
+async function fetchTracker(tracker: Tracker, previous: FeedJob[]): Promise<FeedJob[]> {
+  const listings = tracker.kind === "json" ? parseVanshListings(await getJson(tracker.url, 25_000)) : parseSpeedyTable(await getText(tracker.url, 25_000));
+  const db = await getDb();
+  const [saved] = await db.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, LINKS_KEY)).limit(1);
+  let links = (saved?.value as Record<string, string> | undefined) ?? {};
+  const short = listings.map((listing) => listing.url).filter(isShortLink);
+  if (short.some((url) => !links[url])) {
+    const found = await resolveShortLinks(short, links);
+    // links for listings that have closed are let go, so the map never grows without end
+    const open = new Set(short);
+    links = Object.fromEntries(Object.entries(found).filter(([url]) => open.has(url)));
+    await db.insert(schema.appSettings).values({ key: LINKS_KEY, value: links }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: links } });
+  }
+  return trackerJobs(tracker, listings, previous, links);
+}
+
+// fetches the companies and internship lists whose saved openings are oldest or missing, until the time allowed runs out.
 // called every hour by a scheduled visit, and in the background when someone searches, so the pool fills up and stays current
-export async function refreshFeed(budgetMs: number, boards: Board[] = BOARDS): Promise<{ refreshed: number; waiting: number }> {
+export async function refreshFeed(budgetMs: number, boards: Board[] = BOARDS, trackers: Tracker[] = TRACKERS): Promise<{ refreshed: number; waiting: number }> {
   if (OFFLINE()) return { refreshed: 0, waiting: 0 };
   const started = Date.now();
   const db = await getDb();
   const saved = await db.select({ key: schema.appSettings.key, updatedAt: schema.appSettings.updatedAt }).from(schema.appSettings).where(like(schema.appSettings.key, "feed:%"));
   const age = new Map(saved.map((row) => [row.key, row.updatedAt.getTime()]));
-  const due = boards.filter((board) => started - (age.get(feedKey(board)) ?? 0) > STALE_AFTER).sort((a, b) => (age.get(feedKey(a)) ?? 0) - (age.get(feedKey(b)) ?? 0));
+  const sources: FeedSource[] = [
+    ...boards.map((board) => ({ key: feedKey(board), fetch: () => fetchBoard(board) })),
+    ...trackers.map((tracker) => ({ key: trackerKey(tracker), fetch: (previous: FeedJob[]) => fetchTracker(tracker, previous) })),
+  ];
+  const due = sources.filter((source) => started - (age.get(source.key) ?? 0) > STALE_AFTER).sort((a, b) => (age.get(a.key) ?? 0) - (age.get(b.key) ?? 0));
 
   let refreshed = 0;
   // a few at a time, so one slow company does not hold up the rest
   for (let index = 0; index < due.length && Date.now() - started < budgetMs; index += 4) {
     await Promise.all(
-      due.slice(index, index + 4).map(async (board) => {
+      due.slice(index, index + 4).map(async (source) => {
         try {
-          const value = { jobs: await fetchBoard(board) };
-          await db.insert(schema.appSettings).values({ key: feedKey(board), value }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value, updatedAt: new Date() } });
+          // what was saved last time, so each job keeps the moment we first saw it
+          const [before] = await db.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, source.key)).limit(1);
+          const previous = (before?.value as { jobs?: FeedJob[] } | undefined)?.jobs ?? [];
+          const value = { jobs: stampFirstSeen(await source.fetch(previous), previous, new Date().toISOString()) };
+          await db.insert(schema.appSettings).values({ key: source.key, value }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value, updatedAt: new Date() } });
           refreshed += 1;
         } catch {
-          // a board that is down keeps what it had and is tried again in a couple of hours, not straight away and not a whole day later
+          // a source that is down keeps what it had and is tried again in a couple of hours, not straight away and not a whole day later
           const retryAt = new Date(Date.now() - STALE_AFTER + RETRY_AFTER);
-          await db.insert(schema.appSettings).values({ key: feedKey(board), value: { jobs: [] }, updatedAt: retryAt }).onConflictDoUpdate({ target: schema.appSettings.key, set: { updatedAt: retryAt } });
+          await db.insert(schema.appSettings).values({ key: source.key, value: { jobs: [] }, updatedAt: retryAt }).onConflictDoUpdate({ target: schema.appSettings.key, set: { updatedAt: retryAt } });
         }
       }),
     );
   }
   memory.feed = null;
   return { refreshed, waiting: Math.max(0, due.length - refreshed) };
+}
+
+// a link as it is compared: no #part, no slash at the end, the site in lowercase
+function sameLinkForm(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = "";
+    return `${parsed.protocol}//${parsed.host.toLowerCase()}${parsed.pathname.replace(/\/+$/, "")}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+// lowercases a title and drops punctuation, the same way the tracker's own "same job" rule does
+const plainTitle = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+// true when two openings are the same job: the tracker's "same job" rule (title, then company or link),
+// or the same title at the very same link, which catches "Anduril" on one list and "Anduril Industries" on another
+export function sameOpening(a: FeedJob, b: FeedJob): boolean {
+  if (samePosting(a, b)) return true;
+  return plainTitle(a.title) === plainTitle(b.title) && Boolean(a.url) && sameLinkForm(a.url) === sameLinkForm(b.url);
+}
+
+// folds internship list jobs into the company board jobs they repeat. a company's own board wins, since it has the description and skills,
+// and it picks up the names of the lists that also had it. the same job on two lists becomes one with both names
+export function dedupeFeed(jobs: FeedJob[]): FeedJob[] {
+  const fromList = (job: FeedJob) => job.id.startsWith("tracker:");
+  const kept: FeedJob[] = [];
+  // kept jobs by title, so each list job is only compared with the few that share its title
+  const byTitle = new Map<string, number[]>();
+  const remember = (job: FeedJob) => {
+    const title = plainTitle(job.title);
+    byTitle.set(title, [...(byTitle.get(title) ?? []), kept.length]);
+    kept.push(job);
+  };
+  for (const job of jobs.filter((entry) => !fromList(entry))) remember(job);
+  for (const job of jobs.filter(fromList)) {
+    const at = (byTitle.get(plainTitle(job.title)) ?? []).find((index) => sameOpening(kept[index]!, job));
+    if (at === undefined) {
+      remember(job);
+      continue;
+    }
+    const twin = kept[at]!;
+    const firstSeen = [twin.firstSeenAt, job.firstSeenAt].filter((stamp): stamp is string => Boolean(stamp)).sort()[0];
+    kept[at] = { ...twin, trackers: [...new Set([...(twin.trackers ?? []), ...(job.trackers ?? [])])], ...(firstSeen ? { firstSeenAt: firstSeen } : {}) };
+  }
+  return kept;
 }
 
 // what we hold in memory between requests, so the database is not read on every search
@@ -208,7 +343,8 @@ export async function savedJobs(): Promise<{ jobs: FeedJob[]; boards: number }> 
   if (memory.feed && Date.now() - memory.feed.at < 30 * 60 * 1000) return memory.feed;
   const db = await getDb();
   const rows = await db.select({ value: schema.appSettings.value }).from(schema.appSettings).where(like(schema.appSettings.key, "feed:%"));
-  const jobs = rows.flatMap((row) => ((row.value as { jobs?: FeedJob[] }).jobs ?? []));
+  // jobs on an internship list that a company board already has are folded into the board's copy
+  const jobs = dedupeFeed(rows.flatMap((row) => ((row.value as { jobs?: FeedJob[] }).jobs ?? [])));
   memory.feed = { at: Date.now(), jobs, boards: rows.length };
   return memory.feed;
 }
@@ -323,6 +459,23 @@ export function fitScore(job: Pick<FeedJob, "title" | "skills"> & { intern?: boo
 
   return Math.round(base * kindFit * levelFit);
 }
+
+// a saved resume read for fit, so many openings can be checked against it without reading it again
+export type ResumeForFit = { id: string; name: string; isBase: boolean; profile: ResumeProfile };
+
+// which saved resume suits an opening best, by the same fit estimate the job search uses.
+// the base resume wins a tie, then whichever came first in the list (newest first, the way they are read)
+export function bestResumeFor(job: Pick<FeedJob, "title" | "skills" | "intern">, resumes: ResumeForFit[]): { id: string; name: string; fit: number } | null {
+  let best: { id: string; name: string; fit: number; isBase: boolean } | null = null;
+  for (const resume of resumes) {
+    const fit = fitScore(job, resume.profile);
+    if (!best || fit > best.fit || (fit === best.fit && resume.isBase && !best.isBase)) best = { id: resume.id, name: resume.name, fit, isBase: resume.isBase };
+  }
+  return best && { id: best.id, name: best.name, fit: best.fit };
+}
+
+// a fit worked out from a title alone is rough, this says which kind a number is
+export const fitBasis = (job: Pick<FeedJob, "skills">): "description" | "title" => (job.skills.length < 3 ? "title" : "description");
 
 // an opening from the wider job site, with its description kept so it can be shown without asking again
 type MuseJob = FeedJob & { description: string };
@@ -479,6 +632,10 @@ export async function jobDescription(id: string): Promise<string | null> {
     const board = BOARDS.find((entry) => entry.source === source && entry.token === token);
     if (!board) return null;
     if (board.source === "greenhouse") return htmlToText(text(((await getJson(`https://boards-api.greenhouse.io/v1/boards/${board.token}/jobs/${jobId}`)) as Raw).content)) || null;
+    if (board.source === "smartrecruiters") {
+      const sections = (((await getJson(`https://api.smartrecruiters.com/v1/companies/${board.token}/postings/${jobId}`)) as Raw).jobAd as Raw | undefined)?.sections as Record<string, Raw> | undefined;
+      return ["jobDescription", "qualifications", "additionalInformation"].map((part) => htmlToText(text(sections?.[part]?.text))).filter(Boolean).join("\n\n") || null;
+    }
     if (board.source === "lever") {
       const job = (await getJson(`https://api.lever.co/v0/postings/${board.token}/${jobId}`)) as Raw;
       const lists = ((job.lists as Raw[] | undefined) ?? []).map((list) => `${text(list.text)}\n${htmlToText(text(list.content))}`).join("\n\n");

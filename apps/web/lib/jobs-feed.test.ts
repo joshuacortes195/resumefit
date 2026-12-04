@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb, schema } from "@/db";
 import { BOARDS } from "./job-boards";
-import { fitLabel, fitScore, htmlToText, inPlace, profileResume, searchJobs, yearsWanted, type FeedJob } from "./jobs-feed";
+import type { Tracker } from "./internship-trackers";
+import { bestResumeFor, dedupeFeed, fitBasis, fitLabel, fitScore, htmlToText, inPlace, profileResume, refreshFeed, sameOpening, searchJobs, stampFirstSeen, trackerJobs, yearsWanted, type FeedJob } from "./jobs-feed";
 
 const SKILLS = [{ name: "SQL" }, { name: "Tableau" }, { name: "Python" }, { name: "React" }, { name: "TypeScript" }, { name: "Excel" }];
 
@@ -239,5 +241,132 @@ describe("the company list", () => {
     const keys = BOARDS.map((board) => `${board.source}:${board.token}`);
     expect(new Set(keys).size).toBe(keys.length);
     for (const board of BOARDS) expect(board.domain).toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/);
+  });
+});
+
+// a job from an internship list, shaped the way trackerJobs makes them
+const listed = (extra: Partial<FeedJob>): FeedJob => job({ id: "tracker:vanshb03:1", domain: "", intern: true, trackers: ["vanshb03/Summer2027-Internships"], ...extra });
+
+describe("folding internship list jobs into the company boards", () => {
+  const board = job({ id: "greenhouse:anduril:9", title: "Software Engineer Intern, Summer 2027", company: "Anduril", url: "https://boards.greenhouse.io/anduril/jobs/9", skills: ["C++", "Python", "Linux"], intern: true, firstSeenAt: "2026-12-02T00:00:00Z" });
+
+  it("keeps the board's copy and adds the list's name when company and title match", () => {
+    const tracker = listed({ title: "Software Engineer Intern - Summer 2027", company: "anduril", url: "https://go.vansh.nyc/1A", firstSeenAt: "2026-12-01T00:00:00Z" });
+    const [only, ...rest] = dedupeFeed([tracker, board]);
+    expect(rest).toHaveLength(0);
+    expect(only).toMatchObject({ id: board.id, skills: board.skills, trackers: ["vanshb03/Summer2027-Internships"], firstSeenAt: "2026-12-01T00:00:00Z" });
+  });
+
+  it("matches on title and the same link when the company is written differently", () => {
+    const tracker = listed({ title: "Software Engineer Intern, Summer 2027", company: "Anduril Industries", url: "https://boards.greenhouse.io/anduril/jobs/9/" });
+    expect(dedupeFeed([board, tracker])).toHaveLength(1);
+  });
+
+  it("never folds the same title at a different company and a different link", () => {
+    const other = listed({ title: "Software Engineer Intern, Summer 2027", company: "Shield AI", url: "https://jobs.lever.co/shieldai/1" });
+    expect(dedupeFeed([board, other])).toHaveLength(2);
+  });
+
+  it("makes one job out of the same listing on two lists, with both names", () => {
+    const first = listed({ id: "tracker:vanshb03:1", title: "ML Intern", company: "Acme", url: "https://jobs.example.com/ml" });
+    const second = listed({ id: "tracker:speedyapply-ai:abc", title: "ML Intern", company: "Acme", url: "https://jobs.example.com/ml", trackers: ["speedyapply/2027-AI-College-Jobs"] });
+    const merged = dedupeFeed([first, second]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.trackers).toEqual(["vanshb03/Summer2027-Internships", "speedyapply/2027-AI-College-Jobs"]);
+  });
+
+  it("leaves board jobs alone and does not change the jobs it was given", () => {
+    const twins = [board, { ...board, id: "greenhouse:anduril:10", location: "Costa Mesa, CA" }];
+    const tracker = listed({ title: board.title, company: "Anduril" });
+    expect(dedupeFeed([...twins, tracker])).toHaveLength(2);
+    expect(board.trackers).toBeUndefined();
+    expect(sameOpening(board, tracker)).toBe(true);
+  });
+});
+
+describe("when a job was first seen", () => {
+  const NOW = "2026-12-04T12:00:00.000Z";
+
+  it("keeps the stamp of a job seen before and stamps a new one now", () => {
+    const old = job({ id: "x", firstSeenAt: "2026-11-01T00:00:00Z" });
+    const [kept, fresh] = stampFirstSeen([job({ id: "x" }), job({ id: "y" })], [old], NOW);
+    expect(kept?.firstSeenAt).toBe("2026-11-01T00:00:00Z");
+    expect(fresh?.firstSeenAt).toBe(NOW);
+  });
+
+  it("uses the posting date for a source saved for the first time, so day one is not all new", () => {
+    const [first] = stampFirstSeen([job({ id: "x", postedAt: "2026-10-01T00:00:00Z" })], [], NOW);
+    expect(first?.firstSeenAt).toBe("2026-10-01T00:00:00Z");
+    // a job saved before stamps existed counts from its posting date too
+    const [older] = stampFirstSeen([job({ id: "x" })], [job({ id: "x", postedAt: "2026-09-09T00:00:00Z" })], NOW);
+    expect(older?.firstSeenAt).toBe("2026-09-09T00:00:00Z");
+  });
+});
+
+describe("internship list jobs", () => {
+  const speedy: Tracker = { id: "speedyapply-swe", label: "speedyapply/2027-SWE-College-Jobs", url: "https://example.com/README.md", kind: "markdown" };
+  const vansh: Tracker = { id: "vanshb03", label: "vanshb03/Summer2027-Internships", url: "https://example.com/listings.json", kind: "json" };
+  const row = { key: "k1", title: "Robotics Software Intern", company: "Acme", location: "Remote", url: "https://go.vansh.nyc/1A", postedAt: "2026-12-01T00:00:00Z" };
+
+  it("are internships with the list's name, a real link once it is known, and a date that does not drift", () => {
+    const [made] = trackerJobs(vansh, [row], [], { "https://go.vansh.nyc/1A": "https://jobs.lever.co/acme/1" });
+    expect(made).toMatchObject({ id: "tracker:vanshb03:k1", intern: true, remote: true, url: "https://jobs.lever.co/acme/1", trackers: [vansh.label], domain: "" });
+    // a speedyapply date is worked out from an age, so the first one we saw is kept
+    const before = [job({ id: "tracker:speedyapply-swe:k1", postedAt: "2026-11-20T00:00:00Z" })];
+    expect(trackerJobs(speedy, [row], before, {})[0]?.postedAt).toBe("2026-11-20T00:00:00Z");
+  });
+
+  it("gives a rough title fit when there is no description", () => {
+    expect(fitBasis(job({ skills: [] }))).toBe("title");
+    expect(fitBasis(job({ skills: ["SQL", "Python", "Tableau"] }))).toBe("description");
+  });
+});
+
+describe("refreshing an internship list", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("saves its jobs with first seen stamps and follows its short links", async () => {
+    const tracker: Tracker = { id: `test-${Date.now()}`, label: "vanshb03/Summer2027-Internships", url: "https://raw.example.com/listings.json", kind: "json" };
+    const listings = [
+      { id: "a", company_name: "Acme", title: "Software Engineer Intern", locations: ["Irvine, CA"], url: "https://go.vansh.nyc/a", active: true, season: "Summer", date_posted: 1796411281 },
+      { id: "b", company_name: "Acme", title: "Marketing Intern", locations: ["Irvine, CA"], url: "https://go.vansh.nyc/b", active: true, season: "Summer", date_posted: 1796411281 },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => (url.startsWith("https://go.vansh.nyc/") ? new Response(null, { status: 302, headers: { location: "https://jobs.lever.co/acme/a" } }) : Response.json(listings))),
+    );
+    // the throwaway database is set up first, so its start up does not eat the refresh's time
+    const db = await getDb();
+    expect(await refreshFeed(20_000, [], [tracker])).toEqual({ refreshed: 1, waiting: 0 });
+
+    const rows = await db.select().from(schema.appSettings);
+    const saved = (rows.find((entry) => entry.key === `feed:tracker:${tracker.id}`)?.value as { jobs: FeedJob[] }).jobs;
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ title: "Software Engineer Intern", url: "https://jobs.lever.co/acme/a", intern: true, firstSeenAt: new Date(1796411281 * 1000).toISOString() });
+    // only the short link of a kept listing is remembered
+    expect(rows.find((entry) => entry.key === "tracker-links")?.value).toEqual({ "https://go.vansh.nyc/a": "https://jobs.lever.co/acme/a" });
+  });
+});
+
+describe("picking the best resume for an opening", () => {
+  const engineer = `Alex Kim
+Software Engineering Intern, Acme
+Jun 2025 - Aug 2025
+• Built a React and TypeScript dashboard
+
+Skills
+React, TypeScript, Python
+`;
+  const resumes = [
+    { id: "data", name: "Data resume", isBase: true, profile: profileResume(RESUME, SKILLS) },
+    { id: "eng", name: "Engineering resume", isBase: false, profile: profileResume(engineer, SKILLS) },
+  ];
+
+  it("takes the resume that fits best, and the base one on a tie", () => {
+    expect(bestResumeFor(job({ title: "Frontend Engineer Intern", skills: ["React", "TypeScript", "Python"], intern: true }), resumes)?.id).toBe("eng");
+    expect(bestResumeFor(job({ title: "Data Analyst", skills: ["SQL", "Tableau", "Excel"] }), resumes)?.id).toBe("data");
+    const same = profileResume(RESUME, SKILLS);
+    expect(bestResumeFor(job({ title: "Data Analyst", skills: ["SQL"] }), [{ id: "b", name: "B", isBase: false, profile: same }, { id: "a", name: "A", isBase: true, profile: same }])?.id).toBe("a");
+    expect(bestResumeFor(job({}), [])).toBeNull();
   });
 });
