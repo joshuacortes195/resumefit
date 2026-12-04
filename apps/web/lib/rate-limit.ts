@@ -31,7 +31,15 @@ export const RATE_LIMITS = {
   "sign-in-ip": 20,
   // tries at the code from a sign in email, per address, so nobody can try every number
   "sign-in-code": 10,
+  // reads from a personal dashboard with its key: the tracker summary and new postings
+  dashboard: 30,
+  // match scores a dashboard asks for, per minute, and per day on its own count, apart from the 50 scans a day
+  "dashboard-score": 20,
+  "dashboard-score-day": 100,
 } as const;
+
+// the per day count above is kept over a whole day, not a minute
+export const DAY_MS = 86_400_000;
 export type RateBucket = keyof typeof RATE_LIMITS;
 
 // shown when someone goes over, with the status code that means "slow down"

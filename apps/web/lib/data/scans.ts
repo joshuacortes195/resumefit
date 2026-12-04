@@ -474,3 +474,41 @@ export async function rankResumes(userId: string, scan: SavedScan): Promise<Rank
   // best first, and on a tie the one this scan already used, then the base resume
   return ranked.sort((a, b) => b.matchRate - a.matchRate || Number(b.current) - Number(a.current) || Number(b.isBase) - Number(a.isBase));
 }
+
+// the most resumes one score only check compares, newest first
+export const SCORE_ONLY_RESUMES = 10;
+
+// what a score only check gives back for one resume
+export type QuickScore = { resumeId: string; name: string; isBase: boolean; matchRate: number; missing: string[] };
+
+// runs the real match score of a posting against one resume, or every saved resume when none is named, and saves nothing:
+// no scan, no tracker card. used by a personal dashboard, best fit first
+export async function scoreOnly(userId: string, input: { jdText: string; jobTitle?: string | null; jobUrl?: string | null; resumeId?: string | null }): Promise<QuickScore[]> {
+  const db = await getDb();
+  const mine = eq(schema.resumes.userId, userId);
+  const [rows, dictionary, hints] = await Promise.all([
+    db
+      .select({ id: schema.resumes.id, name: schema.resumes.name, isBase: schema.resumes.isBase, rawText: schema.resumes.rawText, layoutMeta: schema.resumes.layoutMeta })
+      .from(schema.resumes)
+      .where(input.resumeId ? and(mine, eq(schema.resumes.id, input.resumeId)) : mine)
+      .orderBy(desc(schema.resumes.updatedAt))
+      .limit(SCORE_ONLY_RESUMES),
+    getDictionary(userId),
+    // the smarter read of this posting when someone already paid for it, read only
+    cachedHints(hashJd(input.jdText)),
+  ]);
+  const today = new Date();
+  const scored: QuickScore[] = [];
+  let read = 0;
+  for (const row of rows) {
+    if (!row.rawText?.trim()) continue;
+    // newest first, until the same reading budget a resume comparison has is spent
+    read += input.jdText.length + row.rawText.length;
+    if (read > MAX_COMPARE_CHARS) break;
+    const report = runScan({ resumeText: row.rawText, jdText: input.jdText, jobTitle: input.jobTitle, jobUrl: input.jobUrl, layout: (row.layoutMeta as LayoutMeta | null) ?? null, today, hints }, dictionary);
+    const missing = [...report.hardSkills, ...report.softSkills].filter((skill) => skill.match === "missing").map((skill) => skill.name).slice(0, 8);
+    scored.push({ resumeId: row.id, name: row.name, isBase: row.isBase, matchRate: report.matchRate, missing });
+  }
+  // best first, the base resume wins a tie
+  return scored.sort((a, b) => b.matchRate - a.matchRate || Number(b.isBase) - Number(a.isBase));
+}

@@ -27,6 +27,8 @@ async function everything(userId: string) {
     application,
     resumes: await db.select().from(schema.resumes).where(own(schema.resumes)),
     jobs,
+    // when each tracker card moved between columns
+    stageChanges: await db.select().from(schema.jobStageChanges).where(own(schema.jobStageChanges)),
     interviews: jobIds.length > 0 ? await db.select().from(schema.interviews).where(inArray(schema.interviews.jobId, jobIds)) : [],
     scans: await db.select().from(schema.scans).where(own(schema.scans)),
     coverLetters: await db.select().from(schema.coverLetters).where(own(schema.coverLetters)),
@@ -45,7 +47,7 @@ async function everything(userId: string) {
 export async function exportAccount(userId: string): Promise<Uint8Array> {
   const data = await everything(userId);
   const zip = new JSZip();
-  zip.file("README.txt", "Everything ResumeFit has stored for you.\n\ndata.json holds your profile, resumes, scans, jobs, interviews, cover letters, reports and a list of when you used the AI features.\nThe files folder holds the resume files you uploaded.\nSaved API keys and the extension's connection key are left out on purpose.\n");
+  zip.file("README.txt", "Everything ResumeFit has stored for you.\n\ndata.json holds your profile, resumes, scans, jobs, interviews, cover letters, reports and a list of when you used the AI features.\nThe files folder holds the resume files you uploaded.\nSaved API keys, the extension's connection key and the dashboard key are left out on purpose.\n");
   zip.file("data.json", JSON.stringify(data, null, 2));
   const taken = new Set<string>();
   for (const resume of data.resumes) {

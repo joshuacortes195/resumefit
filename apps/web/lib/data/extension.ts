@@ -23,6 +23,7 @@ export async function createExtensionToken(userId: string): Promise<string> {
 
 // who a connection key belongs to, null when it is unknown or expired
 export async function userForToken(token: string): Promise<CurrentUser | null> {
+  // a dashboard key starts with rfd_, never with rf_, so it can never open the extension's doors
   if (!token.startsWith("rf_") || token.length > 100) return null;
   const db = await getDb();
   const [row] = await db

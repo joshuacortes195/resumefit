@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, max } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, max } from "drizzle-orm";
 import type { StatJob } from "@/lib/stats";
 import type { JobStatus } from "@resumefit/shared";
 import { getDb, schema } from "@/db";
@@ -182,14 +182,17 @@ export async function latestScores(userId: string, jobIds: string[]): Promise<Ma
 // the fields of a job that can be edited from its card
 export type JobChanges = Partial<Pick<JobRow, "title" | "company" | "location" | "url" | "salary" | "description" | "dateApplied" | "notes" | "status" | "archived" | "resumeId">>;
 
-// saves edits to a job
+// saves edits to a job. a change of column is written to the stage history too
 export async function updateJob(userId: string, id: string, changes: JobChanges): Promise<JobRow | null> {
   const db = await getDb();
+  // the column it was in before, only looked up when the edit moves it
+  const before = changes.status ? (await getJob(userId, id))?.status : undefined;
   const [row] = await db
     .update(schema.jobs)
     .set(changes)
     .where(and(eq(schema.jobs.id, id), eq(schema.jobs.userId, userId)))
     .returning();
+  if (row && before && changes.status && before !== changes.status) await db.insert(schema.jobStageChanges).values({ userId, jobId: id, fromStatus: before, toStatus: changes.status });
   return row ?? null;
 }
 
@@ -206,6 +209,8 @@ export async function moveJob(userId: string, id: string, status: JobStatus, ord
     // a card that lands in applied for the first time gets today's date
     const dateApplied = status === "applied" && !job.dateApplied ? today : job.dateApplied;
     await tx.update(schema.jobs).set({ status, dateApplied }).where(and(eq(schema.jobs.id, id), eq(schema.jobs.userId, userId)));
+    // a move to another column goes in the stage history, a reorder inside the same column does not
+    if (job.status !== status) await tx.insert(schema.jobStageChanges).values({ userId, jobId: id, fromStatus: job.status, toStatus: status });
     // renumber the column so the order sticks
     for (const [position, jobId] of orderedIds.entries()) {
       await tx.update(schema.jobs).set({ position }).where(and(eq(schema.jobs.id, jobId), eq(schema.jobs.userId, userId), eq(schema.jobs.status, status)));
@@ -217,6 +222,21 @@ export async function moveJob(userId: string, id: string, status: JobStatus, ord
 export async function deleteJob(userId: string, id: string): Promise<void> {
   const db = await getDb();
   await db.delete(schema.jobs).where(and(eq(schema.jobs.id, id), eq(schema.jobs.userId, userId)));
+}
+
+// one card moving from one column to another
+export type StageChange = { jobId: string; title: string; company: string | null; from: JobStatus; to: JobStatus; changedAt: Date };
+
+// every column change since a moment, newest first. for the dashboard's "what moved" list
+export async function stageChangesSince(userId: string, since: Date, limit = 200): Promise<StageChange[]> {
+  const db = await getDb();
+  return db
+    .select({ jobId: schema.jobStageChanges.jobId, title: schema.jobs.title, company: schema.jobs.company, from: schema.jobStageChanges.fromStatus, to: schema.jobStageChanges.toStatus, changedAt: schema.jobStageChanges.changedAt })
+    .from(schema.jobStageChanges)
+    .innerJoin(schema.jobs, eq(schema.jobStageChanges.jobId, schema.jobs.id))
+    .where(and(eq(schema.jobStageChanges.userId, userId), eq(schema.jobs.userId, userId), gt(schema.jobStageChanges.changedAt, since)))
+    .orderBy(desc(schema.jobStageChanges.changedAt))
+    .limit(limit);
 }
 
 export type InterviewRow = typeof schema.interviews.$inferSelect;

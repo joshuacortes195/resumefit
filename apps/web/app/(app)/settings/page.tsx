@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { AiSettings } from "@/components/ai-settings";
+import { DashboardToken } from "@/components/dashboard-token";
 import { DataSettings } from "@/components/data-settings";
 import { CARD, LINK_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { aiStatus } from "@/lib/ai/status";
 import { getCurrentUser } from "@/lib/auth";
+import { dashboardTokenStatus } from "@/lib/data/dashboard-token";
 
 export const metadata = { title: "Settings" };
 
@@ -32,6 +34,9 @@ export default function SettingsPage() {
           Edit application profile
         </Link>
       </section>
+      <Suspense fallback={<Skeleton className="h-48" />}>
+        <DashboardSection />
+      </Suspense>
       <DataSettings />
       <Suspense fallback={null}>
         <AdminLink />
@@ -58,4 +63,11 @@ async function AdminLink() {
 async function AiSection() {
   const user = await getCurrentUser();
   return <AiSettings status={await aiStatus(user.id)} />;
+}
+
+// the personal key a dashboard reads the job hunt with
+async function DashboardSection() {
+  const user = await getCurrentUser();
+  const status = await dashboardTokenStatus(user.id);
+  return <DashboardToken active={status.active} lastUsed={status.lastUsedAt?.toISOString() ?? null} />;
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/app/actions/scans";
 import { getCurrentUser } from "@/lib/auth";
 import { createExtensionToken, revokeExtensionTokens } from "@/lib/data/extension";
+import { createDashboardToken, revokeDashboardToken } from "@/lib/data/dashboard-token";
 import { NoSecretError, saveProfile } from "@/lib/data/profile";
 import { profileSchema, type ProfileInput } from "@/lib/profile";
 
@@ -44,5 +45,21 @@ export async function disconnectExtension(): Promise<ActionResult> {
   const user = await getCurrentUser();
   await revokeExtensionTokens(user.id);
   revalidatePath("/extension");
+  return { ok: true };
+}
+
+// makes a personal key for a dashboard to read the job hunt with. it replaces any older one and is shown once
+export async function makeDashboardToken(): Promise<{ ok: true; token: string }> {
+  const user = await getCurrentUser();
+  const token = await createDashboardToken(user.id);
+  revalidatePath("/settings");
+  return { ok: true, token };
+}
+
+// turns the dashboard key off
+export async function removeDashboardToken(): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  await revokeDashboardToken(user.id);
+  revalidatePath("/settings");
   return { ok: true };
 }

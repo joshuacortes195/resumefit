@@ -5,7 +5,7 @@ import { fromAnotherSite } from "@/lib/same-origin";
 import { SESSION_COOKIE, withSessionAge } from "@/lib/supabase/session-cookie";
 
 // pages anyone can open without signing in, the security contact file included
-const PUBLIC = /^\/(sign-in|auth\/|privacy|terms|robots\.txt$|\.well-known\/security\.txt$|api\/ext\/|api\/health$|api\/cron\/feed$|scans\/sample)/;
+const PUBLIC = /^\/(sign-in|auth\/|privacy|terms|robots\.txt$|\.well-known\/security\.txt$|api\/ext\/|api\/dashboard\/|api\/health$|api\/cron\/feed$|scans\/sample)/;
 
 // pages that are the same for everyone, so a shared cache may keep them. everything else is one person's own
 const SAME_FOR_EVERYONE = /^\/(sign-in|privacy|terms|scans\/sample|\.well-known\/security\.txt)?$/;

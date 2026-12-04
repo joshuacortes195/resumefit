@@ -308,6 +308,32 @@ export const extensionTokens = pgTable(
   (table) => [index("extension_tokens_user_idx").on(table.userId)],
 );
 
+// the personal key a dashboard reads someone's job hunt with, one per person, only its hash is kept.
+// it is a different key from the extension's and opens different doors
+export const dashboardTokens = pgTable("dashboard_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: ownerId().unique(),
+  tokenHash: text("token_hash").notNull().unique(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  createdAt,
+});
+
+// every time a tracker card moved from one column to another, so "what changed since" can be answered
+export const jobStageChanges = pgTable(
+  "job_stage_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerId(),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    fromStatus: jobStatus("from_status").notNull(),
+    toStatus: jobStatus("to_status").notNull(),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("job_stage_changes_user_time_idx").on(table.userId, table.changedAt)],
+);
+
 // settings the admin can change without a deploy, like daily caps and feature switches
 export const appSettings = pgTable("app_settings", {
   key: text("key").primaryKey(),
