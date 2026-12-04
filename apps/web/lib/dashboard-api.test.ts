@@ -122,6 +122,9 @@ describe("new postings", () => {
     { id: "tracker:vanshb03:p1", title: "Robotics Software Intern", company: "Acme", domain: "", location: "Irvine, CA", remote: false, url: "https://jobs.lever.co/acme/1", postedAt: hoursAgo(5), skills: ["ROS"], intern: true, trackers: ["vanshb03/Summer2027-Internships"], firstSeenAt: hoursAgo(1) },
     { id: "greenhouse:anduril:2", title: "Software Engineer Intern", company: "Anduril", domain: "anduril.com", location: "Costa Mesa, CA", remote: false, url: "https://boards.greenhouse.io/anduril/jobs/2", postedAt: hoursAgo(3), skills: ["C++", "Python", "Linux", "ROS"], intern: true, firstSeenAt: hoursAgo(2) },
     { id: "greenhouse:anduril:3", title: "Firmware Intern", company: "Anduril", domain: "anduril.com", location: "Costa Mesa, CA", remote: false, url: "https://boards.greenhouse.io/anduril/jobs/3", postedAt: hoursAgo(90), skills: [], intern: true, firstSeenAt: hoursAgo(80) },
+    // seen by us just now, but posted before the moment asked for, and one with no date at all
+    { id: "greenhouse:anduril:5", title: "Robotics Intern", company: "Anduril", domain: "anduril.com", location: "Costa Mesa, CA", remote: false, url: "https://boards.greenhouse.io/anduril/jobs/5", postedAt: hoursAgo(30), skills: [], intern: true, firstSeenAt: hoursAgo(1) },
+    { id: "greenhouse:anduril:6", title: "Autonomy Intern", company: "Anduril", domain: "anduril.com", location: "Costa Mesa, CA", remote: false, url: "https://boards.greenhouse.io/anduril/jobs/6", postedAt: null, skills: [], intern: true, firstSeenAt: hoursAgo(1) },
     { id: "greenhouse:anduril:4", title: "Staff Software Engineer", company: "Anduril", domain: "anduril.com", location: "Costa Mesa, CA", remote: false, url: "https://boards.greenhouse.io/anduril/jobs/4", postedAt: hoursAgo(1), skills: ["C++"], intern: false, firstSeenAt: hoursAgo(1) },
   ];
 
@@ -132,16 +135,16 @@ describe("new postings", () => {
     forgetFeed();
   });
 
-  it("gives internships first seen since then, newest first, with fit, the best resume and the source", async () => {
+  it("gives internships posted since then, newest posting first, with fit, the best resume and the source", async () => {
     const pat = await person();
     const answer = await postingsGet(read(`/postings?since=${encodeURIComponent(hoursAgo(24))}`, pat.dashboard));
     expect(answer.status).toBe(200);
     const { postings, total } = await answer.json();
     expect(total).toBe(2);
-    expect(postings.map((posting: { id: string }) => posting.id)).toEqual(["tracker:vanshb03:p1", "greenhouse:anduril:2"]);
-    expect(postings[0]).toMatchObject({ source: "tracker", trackers: ["vanshb03/Summer2027-Internships"], fitBasis: "title", bestResume: { id: pat.resume.id, name: "Robotics" } });
-    expect(postings[1]).toMatchObject({ source: "greenhouse", trackers: [], fitBasis: "description" });
-    expect(postings[1].fit).toBeGreaterThan(0);
+    expect(postings.map((posting: { id: string }) => posting.id)).toEqual(["greenhouse:anduril:2", "tracker:vanshb03:p1"]);
+    expect(postings[1]).toMatchObject({ source: "tracker", trackers: ["vanshb03/Summer2027-Internships"], fitBasis: "title", bestResume: { id: pat.resume.id, name: "Robotics" } });
+    expect(postings[0]).toMatchObject({ source: "greenhouse", trackers: [], fitBasis: "description" });
+    expect(postings[0].fit).toBeGreaterThan(0);
   });
 
   it("checks its limit", async () => {

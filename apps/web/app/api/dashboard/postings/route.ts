@@ -13,7 +13,7 @@ const query = z.strictObject({
 // which system a company board runs on, by the start of a job's id
 const BOARD_SOURCES = new Set(BOARDS.map((board) => board.source));
 
-// internships ResumeFit first saw since a moment, newest first, each with its fit estimate, the saved resume that suits it best and where it came from
+// internships posted since a moment, newest posting first, each with its fit estimate, the saved resume that suits it best and where it came from
 export const GET = dashboardRoute("dashboard", async (request, user) => {
   const { since, limit } = readQuery(request, query);
   const after = since.toISOString();
@@ -28,8 +28,9 @@ export const GET = dashboardRoute("dashboard", async (request, user) => {
 
   const { jobs } = await savedJobs();
   const fresh = jobs
-    .filter((job) => job.intern && job.firstSeenAt && job.firstSeenAt > after)
-    .sort((a, b) => (b.firstSeenAt ?? "").localeCompare(a.firstSeenAt ?? ""));
+    // by the date the posting went up, a job with no date is left out since it cannot be placed
+    .filter((job) => job.intern && job.postedAt && new Date(job.postedAt).getTime() > since.getTime())
+    .sort((a, b) => new Date(b.postedAt ?? 0).getTime() - new Date(a.postedAt ?? 0).getTime());
   const postings = fresh.slice(0, limit).map((job) => {
     const best = bestResumeFor(job, resumes);
     const source = job.id.split(":")[0] ?? "";
