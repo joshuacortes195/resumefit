@@ -13,7 +13,8 @@ A free tool for matching a resume to a job description and tracking applications
 - **Application tracker**: a drag and drop board from Saved to Offer, with notes, interviews, a cover letter and the resume used for each job. Paste the link to a posting and the title, company and description fill themselves in. The dashboard shows the same board.
 - **Resume builder and manager**: eight single column templates, a step by step editor with a live preview, PDF and Word export, and every version kept in one place. The builder reopens the resume you were working on, and suggests skills from a job title.
 - **LinkedIn Optimizer**: scores your profile against the jobs you want and lists the keywords it is missing. The extension can read your own profile page into it, or you can upload LinkedIn's PDF of your profile.
-- **Find Jobs**: open roles from the public job boards of about 160 companies plus a wider job site that covers fields like healthcare, logistics and finance. Pick a resume and every job gets an estimated fit, worked out from its title, level and the skills it names. It is an estimate, not a scan score, and is labelled that way. An admin can switch it off.
+- **Find Jobs**: open roles from the public job boards of about 170 companies, the Summer 2027 internship lists students keep on GitHub, and a wider job site that covers fields like healthcare, logistics and finance. Pick a resume and every job gets an estimated fit, worked out from its title, level and the skills it names. It is an estimate, not a scan score, and is labelled that way. An admin can switch it off.
+- **Dashboard API**: a personal key from Settings lets your own dashboard read your tracker, new internship postings with their fit and best resume, and run match scores, from its server. See [API for a personal dashboard](#api-for-a-personal-dashboard).
 - **Chrome extension**: scan the job posting you are on against your resume and see the match rate and missing skills without leaving the page, or save it to your tracker.
 - **Auto Apply**: on an application form the extension fills in your saved answers, attaches your resume and cover letter and drafts the written questions, then stops for you to check it and press Submit. Sending is a setting in the application profile that starts switched off: switched on, the extension presses Submit on Greenhouse, Lever and Ashby forms and can work through every saved job on the tracker, up to a daily number you set. Every run is kept on the tracker card and on the Auto Apply page.
 
@@ -73,7 +74,7 @@ You need a GitHub account (the code is already there), a Supabase account and a 
    ```bash
    DATABASE_URL="postgresql://..." pnpm db:migrate
    ```
-   Run it again whenever you pull changes that add a migration.
+   Run it again whenever you pull changes that add a migration. The last one, `0005`, adds the tracker's stage history and the dashboard key, so run it before deploying that version.
 4. **Keys**: under Project Settings, API, copy the project URL (`NEXT_PUBLIC_SUPABASE_URL`), the anon public key (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) and the service role key (`SUPABASE_SERVICE_ROLE_KEY`). The service role key is a secret. It only ever goes into Vercel.
 5. **Storage**: under Storage, create a bucket called `resumes` and leave **Public bucket** switched off.
 6. **Sign in**: under Authentication, URL Configuration, set the Site URL to your Vercel address (you get it in the next step, so come back here) and add `https://your-app.vercel.app/auth/callback` to the Redirect URLs. Email sign in links work out of the box, but only in the browser that asked for them. To make them work anywhere and add a typed code, open Authentication, Emails and change the Magic Link and Confirm signup templates so the link is `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` and the email also shows `{{ .Token }}`. The built in email sender only sends a few emails an hour, so for real use add your own SMTP under Authentication, Emails, SMTP Settings (Resend's free plan works). Google is optional: turn it on under Authentication, Providers and follow Supabase's steps, then set `GOOGLE_SIGN_IN` to `true` in Vercel. The Google button stays hidden until you do.
@@ -105,7 +106,7 @@ The migrations switch on row level security for every table with no policies, wh
 
 4. Deploy. After this, every push to `main` deploys by itself.
 
-   There is no sleeping server to wake up: every page is made fresh for each request, and the first visit after a quiet spell takes about a second. Supabase pauses a free database that has had no activity for a week, so `apps/web/vercel.json` has Vercel visit `/api/health` once a day, which is enough to keep it awake. A second daily visit, to `/api/cron/feed`, refreshes the saved job openings.
+   There is no sleeping server to wake up: every page is made fresh for each request, and the first visit after a quiet spell takes about a second. Supabase pauses a free database that has had no activity for a week, so `apps/web/vercel.json` has Vercel visit `/api/health` once a day, which is enough to keep it awake. A second daily visit, to `/api/cron/feed`, refreshes the saved job openings, and `.github/workflows/feed.yml` visits it every hour as well.
 5. Go back to Supabase and put the real Vercel address into the Site URL and Redirect URLs.
 
 ### 3. First sign in and inviting friends
@@ -139,7 +140,37 @@ What it will and will not do is spelled out on the Chrome Extension page in the 
 
 ## Where the jobs come from
 
-Find Jobs reads the public job boards companies host on Greenhouse, Lever and Ashby (the list is in `apps/web/lib/job-boards.ts`), and The Muse's public job listings for other fields. Nothing is scraped and no key is needed. Openings are saved once a day, so a search never waits on another site. LinkedIn and Indeed are left out on purpose: they do not allow it.
+Nothing is scraped and no key is needed. Every source is a free public feed meant to be read, and LinkedIn and Indeed are left out on purpose because they do not allow it.
+
+- **Company boards**: 173 companies' public job boards on Greenhouse, Lever, Ashby and SmartRecruiters (the list is in `apps/web/lib/job-boards.ts`). A board is only added after its token answers with open jobs. Up to 120 openings per company are kept, internships and new grad roles first.
+- **Summer 2027 internship lists on GitHub** (`apps/web/lib/internship-trackers.ts`):
+  - [vanshb03/Summer2027-Internships](https://github.com/vanshb03/Summer2027-Internships), read from its `listings.json`. Its apply links are `go.vansh.nyc` short links, so up to 40 a run are followed to the real posting (only the redirect is read) and remembered.
+  - [speedyapply/2027-SWE-College-Jobs](https://github.com/speedyapply/2027-SWE-College-Jobs) and [speedyapply/2027-AI-College-Jobs](https://github.com/speedyapply/2027-AI-College-Jobs), read from the tables in their `README.md`, only between the `TABLE_..._START` and `TABLE_..._END` markers their own script writes. Those lists only give an age like "3d", so the date posted is worked out from it the first time a job is seen and then kept.
+  - Only open summer internships in software, ML, AI, computer vision and robotics (with embedded, firmware, autonomy and controls), in the US or remote, are kept. Closed listings are dropped.
+  - A list job that is also on a company board is folded into the board's copy, which has the description and skills, and the list's name is added to it. Two jobs count as the same when the titles agree and the company or the link agrees, the same rule the tracker uses.
+- **The Muse**'s public job listings, for fields the boards do not cover.
+
+Each company and list is fetched again once its saved copy is 3 hours old. The hourly visit (`.github/workflows/feed.yml` calling `/api/cron/feed`) refreshes whatever is stale, oldest first, within 50 seconds, so a search never waits on another site. Every saved job keeps the time ResumeFit first saw it.
+
+Companies checked and left out (December 2026): General Atomics, Northrop Grumman and Edwards Lifesciences hire through Workday, which has no public feed. Masimo and ResMed are also on Workday. Their SmartRecruiters boards answer, but only with postings from 2016 and 2018. Shield AI's Lever board answers with no jobs, and it is on no other system checked.
+
+## API for a personal dashboard
+
+A dashboard can read your job hunt from its own server with a personal key. Make one in Settings, under Dashboard key. It is shown once, only a hash of it is stored, and making a new one or pressing Turn off ends the old one. It starts with `rfd_` and is a different key from the extension's: neither one works on the other's addresses. These addresses send no CORS headers at all, since they are meant to be called server to server, for example from a Supabase Edge Function, and never from a browser.
+
+Send the key as `Authorization: Bearer rfd_...`. Every query is checked, and a bad one gets a 400 that says what is wrong.
+
+| Address | What it gives back |
+| --- | --- |
+| `GET /api/dashboard/tracker?since=2026-12-01T00:00:00Z` | `counts`: cards per column (archived ones left out), and `changes`: every card that moved to another column after `since`, newest first, with its title, company, `from`, `to` and `changedAt` |
+| `GET /api/dashboard/postings?since=...&limit=100` | internships ResumeFit first saw after `since`, newest first, up to `limit` (1 to 200). Each has its link, date posted, `firstSeenAt`, `fit` (0 to 100), `fitBasis` (`description`, or `title` when the posting came without one so the fit is rough), `bestResume` (the saved resume that fits it best) and `source` (`greenhouse`, `lever`, `ashby`, `smartrecruiters` or `tracker`) with `trackers`, the GitHub lists that had it |
+| `POST /api/dashboard/score` with `{ "jdText": "...", "title": "...", "company": "...", "url": "https://...", "resumeId": "..." }` | the real match score of the posting against `resumeId`, or against each of your 10 newest resumes when it is left out: `best` with its `matchRate` and up to 8 missing skills, and `all`. Nothing is saved: no scan and no tracker card. `jdText` (50 to 60,000 characters) is the only field it needs |
+
+`since` is a full date and time, no more than 90 days back. The reads allow 30 requests a minute. Scoring allows 20 a minute and 100 a day, counted on its own and apart from the 50 scans a day.
+
+```bash
+curl -H "Authorization: Bearer $RESUMEFIT_DASHBOARD_KEY" "https://resumefit-three.vercel.app/api/dashboard/postings?since=2026-12-01T00:00:00Z&limit=20"
+```
 
 ## Scoring
 
@@ -174,7 +205,7 @@ This project includes information from the [O*NET 30.0 Database](https://www.one
 ## Limits and safety
 
 - **Scores on the tracker**: a card shows the score of the newest scan of its own job, or "Not scanned yet". A scan and a card count as the same job only when the titles agree and the company or the link agrees too.
-- **Rate limits**, per person per minute: 20 scans, 20 uploads, 20 AI requests, 30 job searches, 15 link imports, 30 saved jobs and 30 downloads. On top of the daily caps per feature, one person can make 150 AI requests a day in total and everyone together 1,200. A request that every provider failed still counts toward those two totals, though not against the feature's own daily uses. Sign in allows 20 tries per connection and 5 emails per address every 15 minutes. The numbers are in `apps/web/lib/rate-limit.ts` and `apps/web/lib/ai/limits.ts`.
+- **Rate limits**, per person per minute: 20 scans, 20 uploads, 20 AI requests, 30 job searches, 15 link imports, 30 saved jobs, 30 downloads, 30 dashboard reads and 20 dashboard scores (with 100 dashboard scores a day). On top of the daily caps per feature, one person can make 150 AI requests a day in total and everyone together 1,200. A request that every provider failed still counts toward those two totals, though not against the feature's own daily uses. Sign in allows 20 tries per connection and 5 emails per address every 15 minutes. The numbers are in `apps/web/lib/rate-limit.ts` and `apps/web/lib/ai/limits.ts`.
 - **Uploads**: PDF or DOCX up to 4 MB (Vercel refuses any request over 4.5 MB), told apart by the file's own bytes and not its name. A PDF can have 15 pages, and is read in a side thread that is stopped after 10 seconds or 512 MB, so a file built to take minutes is turned away without slowing anyone else down. A DOCX can hold 1,000 parts, and its text can unpack to 5 MB and 250,000 tags per part, counted while it unpacks.
 - **Auto Apply**: the extension fills in one application at a time and never presses Next or Continue. It presses Submit only for a person who switched sending on, only on Greenhouse, Lever and Ashby forms, never with a required answer empty, and never more times in 24 hours than the number they set (25 at most). It does not run on LinkedIn or Indeed. A captcha with a box to tick or a puzzle is never touched and that form is left for the person. A captcha that only scores the visit in the background when the form is sent does not stop it, and if the site answers the press with a puzzle, it stops there. Work authorization, sponsorship, school and self-identification answers, and the copy of the answers used on each application, are locked with `ENCRYPTION_KEY` before they are stored, so the application profile cannot be saved without that key set. The resume and cover letter files it attaches are limited to 20 a minute per person.
 - **Content policy**: scripts only run with a code that is new on every request, set in `apps/web/proxy.ts`. This is why pages are not built ahead of time.
