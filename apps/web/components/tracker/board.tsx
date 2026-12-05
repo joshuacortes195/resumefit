@@ -35,6 +35,7 @@ import { addedOn, localToday } from "@/lib/job-tabs";
 const COLUMNS: Record<JobStatus, { label: string; blurb: string }> = {
   saved: { label: "Saved", blurb: "Jobs saved from the extension or a scan report appear here." },
   applied: { label: "Applied", blurb: "Application sent. Waiting to hear back." },
+  oa: { label: "OA", blurb: "Online assessment to finish. Add its due date so it does not slip." },
   interview: { label: "Interview", blurb: "Got an interview? Add the details and notes here." },
   offer: { label: "Offer", blurb: "Interviews done. Negotiating or waiting on a decision." },
   rejected: { label: "Rejected", blurb: "No response or a rejection. Review and adjust your approach." },

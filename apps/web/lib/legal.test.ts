@@ -20,7 +20,7 @@ describe("the terms and privacy pages", () => {
       expect(page).toContain(String(MINIMUM_AGE));
       expect(page).toContain(CONTACT_EMAIL);
     }
-    expect(LEGAL_UPDATED).toBe("November 22, 2026");
+    expect(LEGAL_UPDATED).toBe("December 4, 2026");
     // the placeholder is not mistaken for a real address
     expect(CONTACT_IS_EMAIL).toBe(CONTACT_EMAIL.includes("@") && !CONTACT_EMAIL.includes("["));
   });

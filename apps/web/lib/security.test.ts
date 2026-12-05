@@ -12,6 +12,8 @@ import { deleteAccount, exportAccount } from "@/lib/data/account";
 import { recordApplication } from "@/lib/data/applications";
 import { createExtensionToken } from "@/lib/data/extension";
 import { createDashboardToken } from "@/lib/data/dashboard-token";
+import { ingestEmail } from "@/lib/data/email";
+import { createEmailToken } from "@/lib/data/email-token";
 import { addInterview, createJob, saveCoverLetter, updateJob } from "@/lib/data/jobs";
 import { savePendingLinkedin } from "@/lib/data/practice";
 import { getProfile, saveAnswer, saveProfile } from "@/lib/data/profile";
@@ -167,6 +169,10 @@ async function seedEverything(email: string) {
   await savePendingLinkedin(id, { headline: "Analyst", about: "", experience: "", skills: [] } as never);
   await createExtensionToken(id);
   await createDashboardToken(id);
+  await createEmailToken(id);
+  // an email the intake could not place, which leaves its id and a review entry, and a due date on the card
+  await ingestEmail(id, `seed-${id}`, { from: "Talent <talent@varda.com>", subject: "About your candidacy", body: "Could you confirm your graduation date?", receivedAt: new Date() }, { providers: [] });
+  await db.insert(schema.jobDeadlines).values({ userId: id, jobId: job.id, kind: "oa", dueAt: new Date(Date.now() + 86_400_000) });
   // a card moved to another column, which goes in the stage history
   await updateJob(id, job.id, { status: "applied" });
   await withinLimit(id, "scan");
@@ -189,7 +195,7 @@ describe("leaving the app", () => {
     const pat = await seedEverything(`export-${randomUUID()}@example.com`);
     const zip = await JSZip.loadAsync(await exportAccount(pat.id));
     const data = JSON.parse((await zip.file("data.json")?.async("string")) ?? "{}");
-    for (const part of ["resumes", "scans", "jobs", "interviews", "coverLetters", "optimizations", "linkedinReports", "interviewSessions", "applications", "aiUsage", "stageChanges"]) expect(data[part], part).toHaveLength(1);
+    for (const part of ["resumes", "scans", "jobs", "interviews", "coverLetters", "optimizations", "linkedinReports", "interviewSessions", "applications", "aiUsage", "stageChanges", "deadlines", "emails", "emailReviews"]) expect(data[part], part).toHaveLength(1);
     // the locked application answers come out readable, the way the person typed them
     expect(data.application.workAuthorization).toBe("US citizen");
     expect(data.applications[0].details.answers[0].label).toBe("Email");

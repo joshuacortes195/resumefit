@@ -7,10 +7,11 @@ import { summarize } from "@/lib/stats";
 
 // the stages of the pipeline drawing, left to right, and where each one sits in it
 const STAGES = [
-  { key: "saved", label: "SAVED", x: 60, y: 150 },
-  { key: "applied", label: "APPLIED", x: 190, y: 90 },
-  { key: "interview", label: "INTERVIEW", x: 320, y: 150 },
-  { key: "offer", label: "OFFER", x: 450, y: 90 },
+  { key: "saved", label: "SAVED", x: 55, y: 150 },
+  { key: "applied", label: "APPLIED", x: 155, y: 90 },
+  { key: "oa", label: "OA", x: 255, y: 150 },
+  { key: "interview", label: "INTERVIEW", x: 355, y: 90 },
+  { key: "offer", label: "OFFER", x: 455, y: 150 },
 ] as const;
 
 // a soft curve from one stage to the next, leaving and arriving level
@@ -81,7 +82,7 @@ export async function DashboardHero() {
           </dl>
         </div>
 
-        {/* the pipeline: four stages with your counts, pulses running from saved through to offer */}
+        {/* the pipeline: five stages with your counts, pulses running from saved through to offer */}
         <div className="relative" aria-hidden>
           <svg viewBox="0 0 510 230" className="w-full" fill="none">
             {STAGES.slice(1).map((stage, index) => {

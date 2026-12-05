@@ -329,9 +329,73 @@ export const jobStageChanges = pgTable(
       .references(() => jobs.id, { onDelete: "cascade" }),
     fromStatus: jobStatus("from_status").notNull(),
     toStatus: jobStatus("to_status").notNull(),
+    // who moved it: "manual" for the person, "email" for the email intake
+    source: text("source").notNull().default("manual"),
     changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("job_stage_changes_user_time_idx").on(table.userId, table.changedAt)],
+);
+
+// the key a person's own mail script uses to send job emails in, kept hashed. one per person
+export const emailTokens = pgTable("email_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: ownerId().unique(),
+  tokenHash: text("token_hash").notNull().unique(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  createdAt,
+});
+
+// every email the intake has seen, by its mail id only, so the same message never acts twice. no email text is kept here
+export const emailMessages = pgTable(
+  "email_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerId(),
+    messageId: text("message_id").notNull(),
+    // what happened: moved, created, review or ignored
+    result: text("result").notNull(),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    createdAt,
+  },
+  (table) => [uniqueIndex("email_messages_user_message_idx").on(table.userId, table.messageId)],
+);
+
+// a job email the intake could not place on its own, waiting for the person to file or dismiss. deleted once handled
+export const emailReviews = pgTable(
+  "email_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerId(),
+    emailMessageId: uuid("email_message_id")
+      .notNull()
+      .references(() => emailMessages.id, { onDelete: "cascade" }),
+    // the sender's name and domain only, never the full address
+    sender: text("sender"),
+    subject: text("subject").notNull(),
+    // a short scrubbed piece of the body
+    snippet: text("snippet"),
+    receivedAt: timestamp("received_at", { withTimezone: true }),
+    // the intake's best guess: { status, jobId, title, company, confidence }
+    guess: jsonb("guess"),
+    createdAt,
+  },
+  (table) => [index("email_reviews_user_time_idx").on(table.userId, table.createdAt)],
+);
+
+// dates a card has to beat, like an online assessment's due date read from an email
+export const jobDeadlines = pgTable(
+  "job_deadlines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerId(),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    createdAt,
+  },
+  (table) => [uniqueIndex("job_deadlines_job_kind_due_idx").on(table.jobId, table.kind, table.dueAt), index("job_deadlines_user_due_idx").on(table.userId, table.dueAt)],
 );
 
 // settings the admin can change without a deploy, like daily caps and feature switches

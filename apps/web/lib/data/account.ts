@@ -30,6 +30,12 @@ async function everything(userId: string) {
     // when each tracker card moved between columns
     stageChanges: await db.select().from(schema.jobStageChanges).where(own(schema.jobStageChanges)),
     interviews: jobIds.length > 0 ? await db.select().from(schema.interviews).where(inArray(schema.interviews.jobId, jobIds)) : [],
+    // due dates read from emails, like an online assessment's
+    deadlines: await db.select().from(schema.jobDeadlines).where(own(schema.jobDeadlines)),
+    // which emails the intake saw (only their ids) and what it did with each
+    emails: await db.select().from(schema.emailMessages).where(own(schema.emailMessages)),
+    // job emails waiting for review: sender, subject and a short scrubbed piece
+    emailReviews: await db.select().from(schema.emailReviews).where(own(schema.emailReviews)),
     scans: await db.select().from(schema.scans).where(own(schema.scans)),
     coverLetters: await db.select().from(schema.coverLetters).where(own(schema.coverLetters)),
     optimizations: await db.select().from(schema.optimizations).where(own(schema.optimizations)),
@@ -47,7 +53,7 @@ async function everything(userId: string) {
 export async function exportAccount(userId: string): Promise<Uint8Array> {
   const data = await everything(userId);
   const zip = new JSZip();
-  zip.file("README.txt", "Everything ResumeFit has stored for you.\n\ndata.json holds your profile, resumes, scans, jobs, interviews, cover letters, reports and a list of when you used the AI features.\nThe files folder holds the resume files you uploaded.\nSaved API keys, the extension's connection key and the dashboard key are left out on purpose.\n");
+  zip.file("README.txt", "Everything ResumeFit has stored for you.\n\ndata.json holds your profile, resumes, scans, jobs, interviews, cover letters, reports and a list of when you used the AI features.\nThe files folder holds the resume files you uploaded.\nSaved API keys, the extension's connection key, the dashboard key and the email key are left out on purpose.\n");
   zip.file("data.json", JSON.stringify(data, null, 2));
   const taken = new Set<string>();
   for (const resume of data.resumes) {

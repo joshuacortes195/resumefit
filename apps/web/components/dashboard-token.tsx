@@ -2,18 +2,43 @@
 
 import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound } from "lucide-react";
-import { makeDashboardToken, removeDashboardToken } from "@/app/actions/profile";
+import { makeDashboardToken, makeEmailToken, removeDashboardToken, removeEmailToken } from "@/app/actions/profile";
 import { LocalTime } from "@/components/local-time";
 import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
 
+// the two personal keys this card can manage, each with its own words and actions
+const KINDS = {
+  dashboard: {
+    id: "dashboard",
+    title: "Dashboard key",
+    about: "A personal key for your own dashboard's server to read your tracker, new internship postings and match scores, and to file or dismiss job emails waiting for review. It changes nothing else, and it is separate from the extension's connection.",
+    off: "Turned off. Your dashboard can no longer read anything.",
+    where: "Copy it into your dashboard's server secrets now.",
+    make: makeDashboardToken,
+    remove: removeDashboardToken,
+  },
+  email: {
+    id: "email",
+    title: "Email key",
+    about: "A personal key for your own mail script to send job emails in. Clear ones move or add tracker cards on their own, unclear ones wait for review. It can only send emails in, nothing else.",
+    off: "Turned off. Your mail script can no longer send emails in.",
+    where: "Copy it into your mail script's settings now.",
+    make: makeEmailToken,
+    remove: removeEmailToken,
+  },
+} as const;
+
 type DashboardTokenProps = {
+  // which key this card is for
+  kind?: keyof typeof KINDS;
   active: boolean;
   // when a dashboard last read with the key
   lastUsed: string | null;
 };
 
-// the settings card for the personal dashboard key: make one, see when it was last used, turn it off
-export function DashboardToken({ active, lastUsed }: DashboardTokenProps) {
+// the settings card for a personal key (the dashboard one or the email one): make one, see when it was last used, turn it off
+export function DashboardToken({ kind = "dashboard", active, lastUsed }: DashboardTokenProps) {
+  const words = KINDS[kind];
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -24,7 +49,7 @@ export function DashboardToken({ active, lastUsed }: DashboardTokenProps) {
   function generate() {
     setStatus(null);
     startTransition(async () => {
-      const result = await makeDashboardToken();
+      const result = await words.make();
       setToken(result.token);
     });
   }
@@ -32,17 +57,17 @@ export function DashboardToken({ active, lastUsed }: DashboardTokenProps) {
   // turns the key off
   function revoke() {
     startTransition(async () => {
-      await removeDashboardToken();
+      await words.remove();
       setToken(null);
-      setStatus("Turned off. Your dashboard can no longer read anything.");
+      setStatus(words.off);
     });
   }
 
   return (
-    <section id="dashboard" className={`${CARD} scroll-mt-20 space-y-4 p-6`}>
+    <section id={words.id} className={`${CARD} scroll-mt-20 space-y-4 p-6`}>
       <div>
-        <h2 className="text-xl font-semibold">Dashboard key</h2>
-        <p className="mt-1 max-w-prose text-sm text-muted">A personal key for your own dashboard to read your tracker, new internship postings and match scores from its server. It can only read and score, it never changes anything, and it is separate from the extension&apos;s connection.</p>
+        <h2 className="text-xl font-semibold">{words.title}</h2>
+        <p className="mt-1 max-w-prose text-sm text-muted">{words.about}</p>
       </div>
 
       {/* whether a key is on, and when it was last used */}
@@ -83,8 +108,8 @@ export function DashboardToken({ active, lastUsed }: DashboardTokenProps) {
       {token && (
         <div className="max-w-xl space-y-2 rounded-xl border border-border bg-background p-4">
           <p className="text-sm font-semibold">Your new key</p>
-          <p className="text-sm text-muted">Copy it into your dashboard&apos;s server secrets now. It is shown once and works like a password. Making a new key ends this one.</p>
-          <textarea readOnly aria-label="Dashboard key" value={token} rows={2} onFocus={(event) => event.target.select()} className={`${INPUT} bg-surface font-mono text-xs`} />
+          <p className="text-sm text-muted">{words.where} It is shown once and works like a password. Making a new key ends this one.</p>
+          <textarea readOnly aria-label={words.title} value={token} rows={2} onFocus={(event) => event.target.select()} className={`${INPUT} bg-surface font-mono text-xs`} />
           <button
             type="button"
             onClick={async () => {

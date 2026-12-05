@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 // the columns a job can sit in on the tracker
-export const JOB_STATUSES = ["saved", "applied", "interview", "offer", "rejected"] as const;
+// oa is an online assessment, between applying and an interview
+export const JOB_STATUSES = ["saved", "applied", "oa", "interview", "offer", "rejected"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
 // where an auto apply run is at

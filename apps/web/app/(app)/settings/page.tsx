@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { aiStatus } from "@/lib/ai/status";
 import { getCurrentUser } from "@/lib/auth";
 import { dashboardTokenStatus } from "@/lib/data/dashboard-token";
+import { emailTokenStatus } from "@/lib/data/email-token";
 
 export const metadata = { title: "Settings" };
 
@@ -65,9 +66,14 @@ async function AiSection() {
   return <AiSettings status={await aiStatus(user.id)} />;
 }
 
-// the personal key a dashboard reads the job hunt with
+// the personal keys: the one a dashboard reads the job hunt with, and the one a mail script sends job emails in with
 async function DashboardSection() {
   const user = await getCurrentUser();
-  const status = await dashboardTokenStatus(user.id);
-  return <DashboardToken active={status.active} lastUsed={status.lastUsedAt?.toISOString() ?? null} />;
+  const [dashboard, email] = await Promise.all([dashboardTokenStatus(user.id), emailTokenStatus(user.id)]);
+  return (
+    <>
+      <DashboardToken kind="dashboard" active={dashboard.active} lastUsed={dashboard.lastUsedAt?.toISOString() ?? null} />
+      <DashboardToken kind="email" active={email.active} lastUsed={email.lastUsedAt?.toISOString() ?? null} />
+    </>
+  );
 }

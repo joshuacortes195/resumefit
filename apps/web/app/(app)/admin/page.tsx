@@ -17,7 +17,7 @@ import { dailyCaps, featureFlags, FLAGS, type Flag } from "@/lib/data/settings";
 export const metadata = { title: "Admin" };
 
 // names for the capped features
-const CAP_LABELS: Partial<Record<AiFeature, string>> = { optimize: "Optimize", "cover-letter": "Cover letters", bullets: "Bullet ideas", linkedin: "LinkedIn", interview: "Interview", "thank-you": "Thank-you notes", builder: "Builder", screening: "Application answers" };
+const CAP_LABELS: Partial<Record<AiFeature, string>> = { optimize: "Optimize", "cover-letter": "Cover letters", bullets: "Bullet ideas", linkedin: "LinkedIn", interview: "Interview", "thank-you": "Thank-you notes", builder: "Builder", screening: "Application answers", email: "Email sorting" };
 
 // the admin page, only for people marked as admin
 export default async function AdminPage() {

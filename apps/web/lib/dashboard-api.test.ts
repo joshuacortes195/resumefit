@@ -100,7 +100,7 @@ describe("the tracker summary", () => {
     await moveJob(pat.id, one.id, "applied", [one.id], "2026-12-04");
 
     const body = await (await trackerGet(read(`/tracker?since=${encodeURIComponent(before)}`, pat.dashboard))).json();
-    expect(body.counts).toEqual({ saved: 1, applied: 1, interview: 1, offer: 0, rejected: 0 });
+    expect(body.counts).toEqual({ saved: 1, applied: 1, oa: 0, interview: 1, offer: 0, rejected: 0 });
     expect(body.changes.map((change: { title: string; from: string; to: string }) => `${change.title}: ${change.from} > ${change.to}`).sort()).toEqual(["ML Intern: saved > interview", "Robotics Intern: saved > applied"]);
     // nothing changed after now
     const later = await (await trackerGet(read(`/tracker?since=${encodeURIComponent(new Date().toISOString())}`, pat.dashboard))).json();

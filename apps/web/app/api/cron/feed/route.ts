@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { purgeOldReviews } from "@/lib/data/email";
 import { serverEnv } from "@/lib/env";
 import { sweepSearches } from "@/lib/job-search";
 import { refreshFeed, savedJobs } from "@/lib/jobs-feed";
@@ -29,6 +30,8 @@ export async function GET(request: Request): Promise<Response> {
     await sweepRateLimits().catch(() => 0);
     // and searches nobody has repeated in a week
     await sweepSearches().catch(() => undefined);
+    // and job emails left in review for over a month
+    await purgeOldReviews().catch(() => 0);
     const result = await refreshFeed(50_000);
     // how much is saved now, handy when checking that the feed is healthy
     const pool = await savedJobs();

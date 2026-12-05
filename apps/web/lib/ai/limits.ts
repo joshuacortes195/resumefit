@@ -2,7 +2,7 @@ import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 // the things people can ask the writing helpers to do
-export const AI_FEATURES = ["optimize", "cover-letter", "bullets", "linkedin", "interview", "thank-you", "jd-extraction", "builder", "screening"] as const;
+export const AI_FEATURES = ["optimize", "cover-letter", "bullets", "linkedin", "interview", "thank-you", "jd-extraction", "builder", "screening", "email"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 // how many times a day one person can use each feature, null means no cap
@@ -18,6 +18,8 @@ export const DAILY_CAPS: Record<AiFeature, number | null> = {
   screening: 30,
   // reading a job description is cached and shared, so it is not capped per person
   "jd-extraction": null,
+  // job emails the rules could not read, sorted by a model
+  email: 100,
 };
 
 // across everyone, so one busy day cannot burn the whole free allowance

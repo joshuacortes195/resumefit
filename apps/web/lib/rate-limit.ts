@@ -36,6 +36,9 @@ export const RATE_LIMITS = {
   // match scores a dashboard asks for, per minute, and per day on its own count, apart from the 50 scans a day
   "dashboard-score": 20,
   "dashboard-score-day": 100,
+  // job emails a mail script sends in, per minute and per day
+  email: 60,
+  "email-day": 400,
 } as const;
 
 // the per day count above is kept over a whole day, not a minute

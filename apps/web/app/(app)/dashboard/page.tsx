@@ -25,6 +25,7 @@ export const metadata = { title: "Dashboard" };
 const COLUMNS = {
   saved: { label: "Saved", dot: "var(--c-scans)" },
   applied: { label: "Applied", dot: "var(--c-linkedin)" },
+  oa: { label: "OA", dot: "var(--c-interview)" },
   interview: { label: "Interview", dot: "var(--c-builder)" },
   offer: { label: "Offer", dot: "var(--c-tracker)" },
   rejected: { label: "Rejected", dot: "var(--c-resumes)" },

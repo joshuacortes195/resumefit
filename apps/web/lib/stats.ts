@@ -28,7 +28,8 @@ export type Stats = {
 // how many days without an answer before a follow up is suggested
 export const FOLLOW_UP_DAYS = 14;
 
-const SENT: JobStatus[] = ["applied", "interview", "offer", "rejected"];
+// every stage a card reaches once the application is out, an oa included
+const SENT: JobStatus[] = ["applied", "oa", "interview", "offer", "rejected"];
 const day = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 // a share as a whole percent, null when there is nothing to take a share of
@@ -81,7 +82,8 @@ export function summarize(jobs: StatJob[], now = new Date()): Stats {
     offers: count("offer"),
     rejected: count("rejected"),
     waiting: count("applied"),
-    responseRate: share(count("interview") + count("offer"), sent.length),
+    // an online assessment counts as an answer too
+    responseRate: share(count("oa") + count("interview") + count("offer"), sent.length),
     weeks,
     byScore: bands.map(([label, fits]) => row(label, sent.filter((job) => fits(job.matchRate)))).filter((entry) => entry.applied > 0),
     byResume: resumes.map((name) => row(name, sent.filter((job) => (job.resumeName ?? "No resume noted") === name))).sort((a, b) => b.applied - a.applied),

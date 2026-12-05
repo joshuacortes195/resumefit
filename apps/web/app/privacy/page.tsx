@@ -38,6 +38,11 @@ export default function PrivacyPage() {
           </li>
           <li>A record of each application the extension filled in or sent for you: the job, the form&apos;s address, the answers that were used and whether it was sent.</li>
           <li>Your own AI provider key, if you choose to add one.</li>
+          <li>
+            If you make an email key and send job emails in with your own mail script: the id of each email and what the app did with it. The email itself is not kept, except for one the app
+            could not place, where the sender&apos;s name and site, the subject and a short piece of the body (with emails, phone numbers and links hidden) wait for you to file or dismiss it, and
+            are deleted when you do or after 30 days.
+          </li>
         </ul>
         <h3>What is recorded as you use it</h3>
         <ul>
@@ -79,11 +84,13 @@ export default function PrivacyPage() {
         </p>
         <p className="mt-2">
           Running a scan sends only the job description (with emails and phone numbers in it hidden first) for a better read of the skills it asks for. The match score itself is worked out by code
-          inside the app. The tracker and exports never use AI.
+          inside the app. Exports never use AI. If you send job emails in with an email key and the plain rules cannot tell what one means, the sender&apos;s site, the subject and the
+          first 1,500 characters of it, with emails, phone numbers and links hidden first, are sent to a provider to sort it.
         </p>
         <p className="mt-2">
           The providers are used on their free tiers, and free tiers may keep what they are sent and use it to improve their models under their own terms. AI output is treated as a draft: it is
-          shown to you, or for Auto Apply it is only ever typed into a form, and it is never trusted to decide anything else in the app.
+          shown to you, or for Auto Apply it is only ever typed into a form. The one place it decides something is sorting a job email you sent in: a clear answer can move a tracker card forward or
+          add a card, which you can always move back yourself.
         </p>
       </section>
 

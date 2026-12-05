@@ -81,7 +81,7 @@ export async function getJob(userId: string, id: string): Promise<JobRow | null>
 export type Posting = { title?: string | null; company?: string | null; url?: string | null };
 
 // lowercases a name and drops punctuation, so "Acme, Inc." and "acme inc" compare equal
-const plain = (text: string | null | undefined) => (text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const plain = (text: string | null | undefined) => (text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 // true when a tracker card and a posting are the same job. this is the one rule every link between a scan and a card goes through.
 // the titles have to agree, and then either the company or the link has to agree too. a link alone only counts when there is no title to go on
@@ -117,7 +117,7 @@ export async function jobCounts(userId: string): Promise<Record<JobStatus, numbe
     .from(schema.jobs)
     .where(and(eq(schema.jobs.userId, userId), eq(schema.jobs.archived, false)))
     .groupBy(schema.jobs.status);
-  const counts: Record<JobStatus, number> = { saved: 0, applied: 0, interview: 0, offer: 0, rejected: 0 };
+  const counts: Record<JobStatus, number> = { saved: 0, applied: 0, oa: 0, interview: 0, offer: 0, rejected: 0 };
   for (const row of rows) counts[row.status] = row.total;
   return counts;
 }
@@ -147,6 +147,18 @@ export async function upcomingInterviews(userId: string, now = new Date(), limit
     .limit(limit);
   // the date filter already drops ones with no time, this just tells typescript
   return rows.flatMap((row) => (row.datetime ? [{ ...row, datetime: row.datetime }] : []));
+}
+
+// due dates still to come on cards that are not archived, like an online assessment's, soonest first
+export async function upcomingDeadlines(userId: string, now = new Date(), limit = 10): Promise<{ jobId: string; title: string; company: string | null; kind: string; dueAt: Date }[]> {
+  const db = await getDb();
+  return db
+    .select({ jobId: schema.jobs.id, title: schema.jobs.title, company: schema.jobs.company, kind: schema.jobDeadlines.kind, dueAt: schema.jobDeadlines.dueAt })
+    .from(schema.jobDeadlines)
+    .innerJoin(schema.jobs, eq(schema.jobDeadlines.jobId, schema.jobs.id))
+    .where(and(eq(schema.jobDeadlines.userId, userId), eq(schema.jobs.userId, userId), eq(schema.jobs.archived, false), gte(schema.jobDeadlines.dueAt, now)))
+    .orderBy(asc(schema.jobDeadlines.dueAt))
+    .limit(limit);
 }
 
 // a job as the board shows it, with the score of its latest scan
@@ -196,8 +208,11 @@ export async function latestScores(userId: string, jobIds: string[]): Promise<Ma
 // the fields of a job that can be edited from its card
 export type JobChanges = Partial<Pick<JobRow, "title" | "company" | "location" | "url" | "salary" | "description" | "dateApplied" | "notes" | "status" | "archived" | "resumeId">>;
 
+// who moved a card: the person, or the email intake
+export type StageSource = "manual" | "email";
+
 // saves edits to a job. a change of column is written to the stage history too
-export async function updateJob(userId: string, id: string, changes: JobChanges): Promise<JobRow | null> {
+export async function updateJob(userId: string, id: string, changes: JobChanges, source: StageSource = "manual"): Promise<JobRow | null> {
   const db = await getDb();
   // the column it was in before, only looked up when the edit moves it
   const before = changes.status ? (await getJob(userId, id))?.status : undefined;
@@ -206,7 +221,7 @@ export async function updateJob(userId: string, id: string, changes: JobChanges)
     .set(changes)
     .where(and(eq(schema.jobs.id, id), eq(schema.jobs.userId, userId)))
     .returning();
-  if (row && before && changes.status && before !== changes.status) await db.insert(schema.jobStageChanges).values({ userId, jobId: id, fromStatus: before, toStatus: changes.status });
+  if (row && before && changes.status && before !== changes.status) await db.insert(schema.jobStageChanges).values({ userId, jobId: id, fromStatus: before, toStatus: changes.status, source });
   return row ?? null;
 }
 
@@ -239,13 +254,13 @@ export async function deleteJob(userId: string, id: string): Promise<void> {
 }
 
 // one card moving from one column to another
-export type StageChange = { jobId: string; title: string; company: string | null; from: JobStatus; to: JobStatus; changedAt: Date };
+export type StageChange = { jobId: string; title: string; company: string | null; from: JobStatus; to: JobStatus; source: string; changedAt: Date };
 
 // every column change since a moment, newest first. for the dashboard's "what moved" list
 export async function stageChangesSince(userId: string, since: Date, limit = 200): Promise<StageChange[]> {
   const db = await getDb();
   return db
-    .select({ jobId: schema.jobStageChanges.jobId, title: schema.jobs.title, company: schema.jobs.company, from: schema.jobStageChanges.fromStatus, to: schema.jobStageChanges.toStatus, changedAt: schema.jobStageChanges.changedAt })
+    .select({ jobId: schema.jobStageChanges.jobId, title: schema.jobs.title, company: schema.jobs.company, from: schema.jobStageChanges.fromStatus, to: schema.jobStageChanges.toStatus, source: schema.jobStageChanges.source, changedAt: schema.jobStageChanges.changedAt })
     .from(schema.jobStageChanges)
     .innerJoin(schema.jobs, eq(schema.jobStageChanges.jobId, schema.jobs.id))
     .where(and(eq(schema.jobStageChanges.userId, userId), eq(schema.jobs.userId, userId), gt(schema.jobStageChanges.changedAt, since)))
