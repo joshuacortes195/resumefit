@@ -6,8 +6,9 @@ import { DAY_MS, RATE_LIMITS, withinLimit } from "@/lib/rate-limit";
 // one email as the mail script sends it
 const emailSchema = z.strictObject({
   messageId: z.string().trim().min(1).max(200),
-  from: z.string().max(500),
-  subject: z.string().max(1000),
+  // an overlong sender or subject is trimmed rather than refused, so a mail script never retries the same email forever
+  from: z.string().max(5000).transform((text) => text.slice(0, 500)),
+  subject: z.string().max(20_000).transform((text) => text.slice(0, 1000)),
   body: z.string().max(20_000),
   receivedAt: z.iso.datetime({ offset: true }),
 });
