@@ -60,7 +60,7 @@ To try the writing features locally, get a free Gemini key from [Google AI Studi
 | `pnpm seed` | add demo data to the local database |
 | `pnpm --filter web repair` | list stored data that older versions got wrong: scans on the wrong tracker card, unlinked tailored resumes, resumes and reports read by the old parser. It only reads unless you add `--apply`. Put `DATABASE_URL="..."` in front to check a hosted database |
 | `pnpm db:generate` | create a migration from the schema |
-| `pnpm db:migrate` | apply migrations to the database in `DATABASE_URL` |
+| `pnpm db:migrate` | apply migrations to the database in `DATABASE_URL` (production deploys on Vercel do this by themselves) |
 | `pnpm build:skills` | rebuild the skills list from O*NET |
 
 ## Put it online (all free)
@@ -75,7 +75,7 @@ You need a GitHub account (the code is already there), a Supabase account and a 
    ```bash
    DATABASE_URL="postgresql://..." pnpm db:migrate
    ```
-   Run it again whenever you pull changes that add a migration. The last one, `0006`, adds the OA column, the email key, the email intake's tables and card deadlines, so run it before deploying that version (`0005` added the stage history and the dashboard key).
+   After that you don't need to run it again for the live site: every production deploy on Vercel runs `apps/web/scripts/migrate-deploy.mts` before building, which applies any new migrations with the same database address the app uses. If a migration fails, the build fails and the last working version keeps serving. Local builds and preview deploys skip it.
 4. **Keys**: under Project Settings, API, copy the project URL (`NEXT_PUBLIC_SUPABASE_URL`), the anon public key (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) and the service role key (`SUPABASE_SERVICE_ROLE_KEY`). The service role key is a secret. It only ever goes into Vercel.
 5. **Storage**: under Storage, create a bucket called `resumes` and leave **Public bucket** switched off.
 6. **Sign in**: under Authentication, URL Configuration, set the Site URL to your Vercel address (you get it in the next step, so come back here) and add `https://your-app.vercel.app/auth/callback` to the Redirect URLs. Email sign in links work out of the box, but only in the browser that asked for them. To make them work anywhere and add a typed code, open Authentication, Emails and change the Magic Link and Confirm signup templates so the link is `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` and the email also shows `{{ .Token }}`. The built in email sender only sends a few emails an hour, so for real use add your own SMTP under Authentication, Emails, SMTP Settings (Resend's free plan works). Google is optional: turn it on under Authentication, Providers and follow Supabase's steps, then set `GOOGLE_SIGN_IN` to `true` in Vercel. The Google button stays hidden until you do.
