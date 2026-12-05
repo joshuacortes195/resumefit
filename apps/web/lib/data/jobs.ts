@@ -135,6 +135,20 @@ export async function nextInterview(userId: string): Promise<{ datetime: Date; t
   return row?.datetime ? { ...row, datetime: row.datetime } : null;
 }
 
+// interviews still to come on cards that are not archived, soonest first. for the dashboard's countdowns
+export async function upcomingInterviews(userId: string, now = new Date(), limit = 10): Promise<{ jobId: string; title: string; company: string | null; type: string; datetime: Date }[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({ jobId: schema.jobs.id, title: schema.jobs.title, company: schema.jobs.company, type: schema.interviews.type, datetime: schema.interviews.datetime })
+    .from(schema.interviews)
+    .innerJoin(schema.jobs, eq(schema.interviews.jobId, schema.jobs.id))
+    .where(and(eq(schema.jobs.userId, userId), eq(schema.jobs.archived, false), gte(schema.interviews.datetime, now)))
+    .orderBy(asc(schema.interviews.datetime))
+    .limit(limit);
+  // the date filter already drops ones with no time, this just tells typescript
+  return rows.flatMap((row) => (row.datetime ? [{ ...row, datetime: row.datetime }] : []));
+}
+
 // a job as the board shows it, with the score of its latest scan
 export type BoardJob = Pick<JobRow, "id" | "title" | "company" | "status" | "position" | "archived" | "createdAt" | "url"> & { matchRate: number | null };
 

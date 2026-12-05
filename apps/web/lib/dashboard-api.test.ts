@@ -7,7 +7,7 @@ import { GET as trackerGet } from "@/app/api/dashboard/tracker/route";
 import { getDb, schema } from "@/db";
 import { createDashboardToken, revokeDashboardToken } from "@/lib/data/dashboard-token";
 import { createExtensionToken, userForToken } from "@/lib/data/extension";
-import { createJob, moveJob, updateJob } from "@/lib/data/jobs";
+import { addInterview, createJob, moveJob, updateJob } from "@/lib/data/jobs";
 import { saveResume } from "@/lib/data/resumes";
 import { scansToday } from "@/lib/data/scans";
 import { extUser } from "@/lib/ext-auth";
@@ -105,6 +105,26 @@ describe("the tracker summary", () => {
     // nothing changed after now
     const later = await (await trackerGet(read(`/tracker?since=${encodeURIComponent(new Date().toISOString())}`, pat.dashboard))).json();
     expect(later.changes).toEqual([]);
+  });
+
+  it("lists interviews still to come as deadlines, soonest first, and leaves out past ones and archived cards", async () => {
+    const pat = await person();
+    const job = await createJob(pat.id, { title: "Robotics Intern", company: "Acme" });
+    const shelved = await createJob(pat.id, { title: "ML Intern", company: "Globex" });
+    await updateJob(pat.id, shelved.id, { archived: true });
+    const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+    // an interview with just a kind and a time, the rest left blank
+    const interview = (type: string, datetime: Date | null) => ({ type, datetime, interviewerName: null, phone: null, email: null, meetingLink: null, description: null });
+    const phone = inDays(2);
+    await addInterview(pat.id, job.id, interview("Onsite", inDays(5)));
+    await addInterview(pat.id, job.id, interview("Phone screen", phone));
+    await addInterview(pat.id, job.id, interview("Recruiter call", inDays(-1)));
+    await addInterview(pat.id, job.id, interview("Unscheduled", null));
+    await addInterview(pat.id, shelved.id, interview("Phone screen", inDays(1)));
+
+    const body = await (await trackerGet(read(`/tracker?since=${encodeURIComponent(hoursAgo(1))}`, pat.dashboard))).json();
+    expect(body.deadlines.map((d: { type: string }) => d.type)).toEqual(["Phone screen", "Onsite"]);
+    expect(body.deadlines[0]).toEqual({ jobId: job.id, title: "Robotics Intern", company: "Acme", kind: "interview", type: "Phone screen", dueAt: phone.toISOString() });
   });
 
   it("turns away a missing, malformed, too old or unknown query", async () => {
