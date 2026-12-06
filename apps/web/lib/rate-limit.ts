@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, like, sql } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 // how often one person may do each of the expensive things, per minute. these sit on top of the daily caps,
@@ -40,6 +40,8 @@ export const RATE_LIMITS = {
   // job emails a mail script sends in, per minute and per day
   email: 60,
   "email-day": 400,
+  // wrong or unknown keys sent to the dashboard, email and extension addresses from one connection, per quarter of an hour
+  "bad-key": 30,
 } as const;
 
 // the per day count above is kept over a whole day, not a minute
@@ -89,6 +91,36 @@ export async function withinLimit(userId: string, bucket: RateBucket, limit: num
 export async function rateLimit(userId: string, bucket: RateBucket): Promise<void> {
   if (!(await withinLimit(userId, bucket))) throw new RateLimitError();
 }
+
+// the bad key count is kept over a quarter of an hour
+export const BAD_KEY_WINDOW_MS = 15 * 60_000;
+
+// the short name a connection's bad key tries are counted under, so its address is never written down
+function badKeyCounter(headers: Pick<Headers, "get">): string {
+  return createHash("sha256").update(`key:${clientAddress(headers)}`).digest("hex").slice(0, 32);
+}
+
+// true when this connection has already sent too many wrong keys. it only looks, it doesn't count,
+// so a blocked connection is turned away before any key is checked, even a right one
+export async function tooManyBadKeys(headers: Pick<Headers, "get">, now = Date.now()): Promise<boolean> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ value: schema.appSettings.value })
+    .from(schema.appSettings)
+    .where(eq(schema.appSettings.key, `rate:${badKeyCounter(headers)}:bad-key`))
+    .limit(1);
+  const counter = row?.value as { start?: number; count?: number } | undefined;
+  if (!counter?.start || counter.start <= now - BAD_KEY_WINDOW_MS) return false;
+  return (counter.count ?? 0) >= RATE_LIMITS["bad-key"];
+}
+
+// counts one wrong key from this connection
+export async function countBadKey(headers: Pick<Headers, "get">, now = Date.now()): Promise<void> {
+  await withinLimit(badKeyCounter(headers), "bad-key", RATE_LIMITS["bad-key"], now, BAD_KEY_WINDOW_MS);
+}
+
+// the message a connection gets once it has sent too many wrong keys
+export const BAD_KEY_MESSAGE = "Too many wrong keys from this connection. Wait 15 minutes and try again.";
 
 // forgets a person's counters, used when their account is deleted
 export async function clearRateLimits(userId: string): Promise<void> {

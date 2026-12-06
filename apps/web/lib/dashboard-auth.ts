@@ -3,7 +3,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { userForDashboardToken } from "@/lib/data/dashboard-token";
 import { userForEmailToken } from "@/lib/data/email-token";
 import { safeErrorText } from "@/lib/log";
-import { RateLimitError, rateLimit, type RateBucket } from "@/lib/rate-limit";
+import { BAD_KEY_MESSAGE, countBadKey, RateLimitError, rateLimit, tooManyBadKeys, type RateBucket } from "@/lib/rate-limit";
 
 // these addresses are only called server to server, from the person's own dashboard backend or mail script. so no browser is ever
 // told it may call them: there are no cors headers here at all, and the extension's rules in ext-auth are left alone
@@ -34,9 +34,15 @@ export async function dashboardUser(request: Request): Promise<CurrentUser | nul
 function keyedRoute(findUser: (token: string) => Promise<CurrentUser | null>, missing: string, bucket: RateBucket, handler: (request: Request, user: CurrentUser) => Promise<unknown>) {
   return async (request: Request): Promise<Response> => {
     try {
+      // a connection that has sent too many wrong keys is turned away before any key is looked up, so keys can't be guessed
+      if (await tooManyBadKeys(request.headers)) return Response.json({ error: BAD_KEY_MESSAGE }, { status: 429 });
       const token = bearer(request);
       const user = token ? await findUser(token) : null;
-      if (!user) return Response.json({ error: missing }, { status: 401 });
+      if (!user) {
+        // a key that was sent and didn't work counts against the connection
+        if (token) await countBadKey(request.headers);
+        return Response.json({ error: missing }, { status: 401 });
+      }
       await rateLimit(user.id, bucket);
       const result = await handler(request, user);
       return result instanceof Response ? result : Response.json(result);

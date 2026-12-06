@@ -2,7 +2,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { userForToken } from "@/lib/data/extension";
 import { safeErrorText } from "@/lib/log";
 import { SHIPPED_EXTENSION_ID } from "@/lib/extension-client";
-import { RateLimitError } from "@/lib/rate-limit";
+import { BAD_KEY_MESSAGE, countBadKey, RateLimitError, tooManyBadKeys } from "@/lib/rate-limit";
 
 // headers that let our extension, and only ours, call these endpoints from its own pages. the live site only answers
 // the one extension id, the set one or the one the download carries. on your own machine any extension may, for testing builds
@@ -34,8 +34,14 @@ export async function extUser(request: Request): Promise<CurrentUser | null> {
 export function extRoute(handler: (request: Request, user: CurrentUser, context: { params: Promise<Record<string, string>> }) => Promise<unknown>) {
   return async (request: Request, context: { params: Promise<Record<string, string>> }): Promise<Response> => {
     try {
+      // a connection that has sent too many wrong keys is turned away before any key is looked up, so keys can't be guessed
+      if (await tooManyBadKeys(request.headers)) return extJson(request, { error: BAD_KEY_MESSAGE }, 429);
       const user = await extUser(request);
-      if (!user) return extJson(request, { error: "The extension is not connected. Open ResumeFit and connect it again." }, 401);
+      if (!user) {
+        // a key that was sent and didn't work counts against the connection
+        if (request.headers.get("authorization")) await countBadKey(request.headers);
+        return extJson(request, { error: "The extension is not connected. Open ResumeFit and connect it again." }, 401);
+      }
       const result = await handler(request, user, context);
       return result instanceof Response ? result : extJson(request, result);
     } catch (error) {
