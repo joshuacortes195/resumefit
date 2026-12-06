@@ -51,7 +51,7 @@ I will confirm the report within a few days, keep you updated while it is fixed 
 
 **Stored secrets**
 - Work authorization, self identification answers, saved answers to application questions (including ones remembered from an application), the answers used on each application and any API key a user adds are encrypted with AES-256-GCM before they are stored.
-- Extension connection keys are stored only as a hash and expire after 90 days.
+- Extension connection keys are stored only as a hash and expire after 90 days. Dashboard (`rfd_`) and email (`rfe_`) keys are also stored only as a hash and expire 180 days after they are made. Keys made before end dates were added keep working until they are replaced.
 
 **Browser extension**
 - No host access by default. Access to pages is asked for when it is needed, and no remote code is ever loaded.

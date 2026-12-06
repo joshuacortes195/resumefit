@@ -72,8 +72,8 @@ async function DashboardSection() {
   const [dashboard, email] = await Promise.all([dashboardTokenStatus(user.id), emailTokenStatus(user.id)]);
   return (
     <>
-      <DashboardToken kind="dashboard" active={dashboard.active} lastUsed={dashboard.lastUsedAt?.toISOString() ?? null} />
-      <DashboardToken kind="email" active={email.active} lastUsed={email.lastUsedAt?.toISOString() ?? null} />
+      <DashboardToken kind="dashboard" active={dashboard.active} lastUsed={dashboard.lastUsedAt?.toISOString() ?? null} expires={dashboard.expiresAt?.toISOString() ?? null} />
+      <DashboardToken kind="email" active={email.active} lastUsed={email.lastUsedAt?.toISOString() ?? null} expires={email.expiresAt?.toISOString() ?? null} />
     </>
   );
 }

@@ -157,7 +157,7 @@ Companies checked and left out (December 2026): General Atomics, Northrop Grumma
 
 ## API for a personal dashboard
 
-A dashboard can read your job hunt from its own server with a personal key. Make one in Settings, under Dashboard key. It is shown once, only a hash of it is stored, and making a new one or pressing Turn off ends the old one. It starts with `rfd_` and is a different key from the extension's: neither one works on the other's addresses. These addresses send no CORS headers at all, since they are meant to be called server to server, for example from a Supabase Edge Function, and never from a browser.
+A dashboard can read your job hunt from its own server with a personal key. Make one in Settings, under Dashboard key. It is shown once, only a hash of it is stored, it works for 180 days (Settings shows the date), and making a new one or pressing Turn off ends the old one. It starts with `rfd_` and is a different key from the extension's: neither one works on the other's addresses. These addresses send no CORS headers at all, since they are meant to be called server to server, for example from a Supabase Edge Function, and never from a browser.
 
 Send the key as `Authorization: Bearer rfd_...`. Every query is checked, and a bad one gets a 400 that says what is wrong.
 
@@ -177,7 +177,7 @@ curl -H "Authorization: Bearer $RESUMEFIT_DASHBOARD_KEY" "https://resumefit-thre
 
 ## Email intake
 
-A mail script you run on your own inbox (I use a Google Apps Script) can send job emails to ResumeFit with a second key from Settings, under Email key. It starts with `rfe_`, works only on this one address, and no other key works there. Like the dashboard key it is shown once, stored as a hash, and sent with no CORS headers.
+A mail script you run on your own inbox (I use a Google Apps Script) can send job emails to ResumeFit with a second key from Settings, under Email key. It starts with `rfe_`, works only on this one address, and no other key works there. Like the dashboard key it is shown once, stored as a hash, works for 180 days and is sent with no CORS headers.
 
 `POST /api/email/ingest` with `Authorization: Bearer rfe_...` and `{ "messageId": "...", "from": "Acme Recruiting <jobs@acme.com>", "subject": "...", "body": "...", "receivedAt": "2026-12-04T17:00:00Z", "verified": true }` (body up to 20,000 characters, `verified` optional). The answer is `{ "result": "moved" | "created" | "kept" | "review" | "ignored", "jobId"?, "status"? }`.
 

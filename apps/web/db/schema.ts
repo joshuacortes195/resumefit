@@ -315,6 +315,8 @@ export const dashboardTokens = pgTable("dashboard_tokens", {
   userId: ownerId().unique(),
   tokenHash: text("token_hash").notNull().unique(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  // when the key stops working. keys made before this column existed have none and keep working until replaced
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   createdAt,
 });
 
@@ -342,6 +344,8 @@ export const emailTokens = pgTable("email_tokens", {
   userId: ownerId().unique(),
   tokenHash: text("token_hash").notNull().unique(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  // when the key stops working. keys made before this column existed have none and keep working until replaced
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   createdAt,
 });
 
