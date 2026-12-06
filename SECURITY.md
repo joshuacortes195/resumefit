@@ -4,12 +4,9 @@ ResumeFit holds resumes, job applications and application answers, so security i
 
 ## Reporting a vulnerability
 
-Please report security problems privately, not in a public issue.
+Please report security problems privately, not in a public issue. Use **Report a vulnerability** on the repository's [Security tab](https://github.com/joshuacortes195/resumefit/security/advisories/new) (GitHub private vulnerability reporting).
 
-- Use **Report a vulnerability** on the repository's Security tab (GitHub private vulnerability reporting), or
-- write to the contact address listed at the bottom of the [Privacy Policy](https://resumefit-three.vercel.app/privacy).
-
-The same details are in [`/.well-known/security.txt`](https://resumefit-three.vercel.app/.well-known/security.txt).
+The same link is in [`/.well-known/security.txt`](https://resumefit-three.vercel.app/.well-known/security.txt).
 
 Include what you found, the steps to reproduce it and what an attacker could do with it. Please do not access other people's data, run automated scans against the live site, or do anything that slows it down for others. Only test against your own account.
 
