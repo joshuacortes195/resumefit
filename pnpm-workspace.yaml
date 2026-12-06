@@ -9,3 +9,8 @@ onlyBuiltDependencies:
 # the migration tool pulls in an old build tool with a known flaw, this moves it to a fixed version
 overrides:
   "@esbuild-kit/core-utils>esbuild": "^0.25.0"
+  # dev tool dependencies with known flaws (eslint's process spawner, the test dom's websocket library, and the
+  # typescript lint parser's glob matcher), moved to their fixed versions. minimatch 3 used by eslint itself isn't affected
+  "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1"
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"
+  "minimatch@>=7.0.0 <11.0.8": "^11.0.8"
