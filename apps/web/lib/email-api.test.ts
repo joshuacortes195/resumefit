@@ -19,7 +19,7 @@ const BASE = "https://resumefit.test/api";
 const received = () => new Date(Date.now() - 3 * 3_600_000);
 
 // an email as the mail script posts it, sent with a given key
-const send = (token: string, email: Partial<{ messageId: string; from: string; subject: string; body: string; receivedAt: string }>, headers: Record<string, string> = {}) =>
+const send = (token: string, email: Partial<{ messageId: string; from: string; subject: string; body: string; receivedAt: string; verified: boolean }>, headers: Record<string, string> = {}) =>
   ingestPost(
     new Request(`${BASE}/email/ingest`, {
       method: "POST",
@@ -134,6 +134,43 @@ describe("what the intake does with an email", () => {
   });
 });
 
+describe("who an email has to come from to act on its own", () => {
+  it("sends a rejection from a stranger's site to review instead of moving the card", async () => {
+    const pat = await person();
+    const job = await createJob(pat.id, { title: "Software Engineer Intern", company: "Stripe", status: "interview" });
+    const answer = await (await send(pat.email, { from: "Stripe Recruiting <recruiting@stripe-careers.net>", subject: "Your application to Stripe", body: "Unfortunately we are not moving forward with your application." })).json();
+    expect(answer).toMatchObject({ result: "review", jobId: job.id });
+    expect((await getJob(pat.id, job.id))?.status).toBe("interview");
+    expect(await changesFor(job.id)).toEqual([]);
+  });
+
+  it("never makes a card from a stranger's site, even an offer", async () => {
+    const pat = await person();
+    const answer = await (await send(pat.email, { from: "Careers <careers@totally-real.example>", subject: "Your offer from Initrode", body: "We are pleased to extend an offer for the Software Intern role." })).json();
+    expect(answer.result).toBe("review");
+    const db = await getDb();
+    expect(await db.select().from(schema.jobs).where(eq(schema.jobs.userId, pat.id))).toEqual([]);
+  });
+
+  it("trusts the site of the card's own posting link", async () => {
+    const pat = await person();
+    const job = await createJob(pat.id, { title: "Robotics Intern", company: "Initech", url: "https://jobs.initech-careers.com/42", status: "applied" });
+    const answer = await (await send(pat.email, { from: "Initech <hr@initech-careers.com>", subject: "Interview invitation from Initech", body: "We'd like to schedule an interview with you." })).json();
+    expect(answer).toMatchObject({ result: "moved", jobId: job.id, status: "interview" });
+  });
+
+  it("sends an email the mail script marked unverified to review, even from a job system", async () => {
+    const pat = await person();
+    const job = await createJob(pat.id, { title: "Software Engineer Intern", company: "Anduril", status: "applied" });
+    const rejection = { from: "Anduril <no-reply@greenhouse-mail.io>", subject: "Update on your application to Anduril", body: "Unfortunately, we have decided to move forward with other candidates." };
+    expect(await (await send(pat.email, { ...rejection, verified: false })).json()).toMatchObject({ result: "review" });
+    expect((await getJob(pat.id, job.id))?.status).toBe("applied");
+    // marked verified, or left out like older scripts do, it acts as before
+    expect(await (await send(pat.email, { ...rejection, verified: true })).json()).toMatchObject({ result: "moved", status: "rejected" });
+    expect((await send(pat.email, { verified: "yes" } as never)).status).toBe(400);
+  });
+});
+
 describe("the review list", () => {
   it("holds an email it cannot tie to one card, with a guess, until the person files or dismisses it", async () => {
     const pat = await person();
@@ -190,11 +227,16 @@ describe("the review list", () => {
 describe("asking a model about an unclear email", () => {
   const unclear = { from: "Talent <talent@vast.com>", subject: "Following up on your application", body: "Hi Joshua, write to me at jane@vast.com. We have news about the Flight Software Intern role, see https://vast.com/x. ".repeat(40), receivedAt: received() };
 
-  it("sends only a scrubbed, trimmed piece of it, and acts on a clear answer", async () => {
+  it("sends only a scrubbed, trimmed piece of it, and even a sure answer only becomes a guess in review", async () => {
     const pat = await person();
     const model = fakeModel(JSON.stringify({ is_job_application: true, stage: "interview", company: "Vast", job_title: "Flight Software Intern", confidence: "high" }));
     const answer = await ingestEmail(pat.id, "m-ai-1", unclear, { providers: [model] });
-    expect(answer).toMatchObject({ result: "created", status: "interview" });
+    expect(answer).toMatchObject({ result: "review" });
+    // no card was made, the model's read waits as a low confidence guess
+    const { items } = await (await reviewGet(dashRead("/review", pat.dashboard))).json();
+    expect(items[0].guess).toMatchObject({ status: "interview", company: "Vast", confidence: "low" });
+    const db = await getDb();
+    expect(await db.select().from(schema.jobs).where(eq(schema.jobs.userId, pat.id))).toEqual([]);
     const seen = model.requests[0]?.prompt ?? "";
     expect(seen).not.toContain("jane@vast.com");
     expect(seen).not.toContain("https://vast.com/x");

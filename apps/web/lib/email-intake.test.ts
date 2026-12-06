@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyKey, inZone, matchCard, movesForward, readDueDate, readEmail, readInterviewTime, readSender, type MatchCard } from "./email-intake";
+import { baseDomain, companyKey, inZone, matchCard, movesForward, readDueDate, readEmail, readInterviewTime, readSender, senderMatchesCompany, senderMatchesUrl, trustedSender, type MatchCard } from "./email-intake";
 
 // when every fixture email arrived: thursday, december 3, 2026, 9am pacific
 const RECEIVED = new Date("2026-12-03T17:00:00Z");
@@ -117,5 +117,39 @@ describe("which way a card may move", () => {
   it("splits a sender into its name and site", () => {
     expect(readSender('"Acme Recruiting" <Jobs@Acme.com>')).toEqual({ name: "Acme Recruiting", domain: "acme.com" });
     expect(readSender("jobs@acme.com")).toEqual({ name: "", domain: "acme.com" });
+  });
+});
+
+describe("which senders may act on their own", () => {
+  it("boils an address down to the site it belongs to", () => {
+    expect(baseDomain("careers.rivian.com")).toBe("rivian.com");
+    expect(baseDomain("mail.acme.co.uk")).toBe("acme.co.uk");
+    expect(baseDomain("shield.ai")).toBe("shield.ai");
+  });
+
+  it("trusts job systems and assessment sites for any card", () => {
+    expect(trustedSender("us.greenhouse-mail.io", null, "Anduril")).toBe(true);
+    expect(trustedSender("hackerrank.com", { company: "Shield AI", url: null }, null)).toBe(true);
+    expect(trustedSender("myworkdayjobs.com", null, null)).toBe(true);
+  });
+
+  it("trusts a company's own site, and nothing that only looks close", () => {
+    expect(senderMatchesCompany("rivian.com", "Rivian")).toBe(true);
+    expect(senderMatchesCompany("careers.intuitive.com", "Intuitive Surgical")).toBe(true);
+    expect(senderMatchesCompany("shield.ai", "Shield AI")).toBe(true);
+    expect(senderMatchesCompany("stripe-careers.net", "Stripe")).toBe(false);
+    expect(senderMatchesCompany("evil.com", "Stripe")).toBe(false);
+    expect(senderMatchesCompany("gmail.com", "Gmail")).toBe(false);
+    expect(senderMatchesCompany("ge.com", "GE")).toBe(true);
+    // a short first word is not enough on its own
+    expect(senderMatchesCompany("big.com", "Big Robotics Co")).toBe(false);
+  });
+
+  it("trusts the site of the card's posting link", () => {
+    expect(senderMatchesUrl("hr.initech-careers.com", "https://jobs.initech-careers.com/42")).toBe(true);
+    expect(senderMatchesUrl("evil.com", "https://jobs.initech-careers.com/42")).toBe(false);
+    expect(senderMatchesUrl("evil.com", "not a link")).toBe(false);
+    expect(trustedSender("evil.com", { company: "Stripe", url: "https://stripe.com/jobs/1" }, "Stripe")).toBe(false);
+    expect(trustedSender("stripe.com", { company: "Stripe", url: null }, "Stripe")).toBe(true);
   });
 });

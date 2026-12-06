@@ -7,8 +7,9 @@ import { plain } from "@/lib/data/jobs";
 // the stages an email can move a card to
 export type EmailStage = Exclude<JobStatus, "saved">;
 
-// one email as the mail script sends it
-export type IncomingEmail = { from: string; subject: string; body: string; receivedAt: Date };
+// one email as the mail script sends it. verified is the mail script saying the sender passed its checks (like dkim),
+// false means it failed them, and leaving it out keeps the older scripts working as before
+export type IncomingEmail = { from: string; subject: string; body: string; receivedAt: Date; verified?: boolean };
 
 // who sent it: the name shown and the site of the address
 export type Sender = { name: string; domain: string };
@@ -227,6 +228,53 @@ export function readEmail(email: IncomingEmail): EmailRead & { sender: Sender } 
     dueAt: stage === "oa" ? readDueDate(text, email.receivedAt) : null,
     interviewAt: stage === "interview" ? readInterviewTime(text, email.receivedAt) : null,
   };
+}
+
+// the site an address really belongs to, like rivian.com for careers.rivian.com. a short second label before a two letter
+// country ending, like co.uk or com.au, counts as part of the ending
+export function baseDomain(domain: string): string {
+  const labels = domain.toLowerCase().replace(/\.$/, "").split(".").filter(Boolean);
+  if (labels.length <= 2) return labels.join(".");
+  const last = labels[labels.length - 1] ?? "";
+  const second = labels[labels.length - 2] ?? "";
+  const keep = last.length === 2 && /^(co|com|ac|org|net|gov|edu)$/.test(second) ? 3 : 2;
+  return labels.slice(-keep).join(".");
+}
+
+// true when the sender is an applicant tracking system or an assessment site, the places real application mail comes from
+export function knownJobSender(domain: string): boolean {
+  return Boolean(domain) && (ATS_SENDERS.test(domain) || ASSESSMENT_SENDERS.test(domain));
+}
+
+// true when the sender's own site looks like the company's name, like recruiting@rivian.com for Rivian or shield.ai for Shield AI
+export function senderMatchesCompany(domain: string, company: string | null | undefined): boolean {
+  if (!domain || PERSONAL_MAIL.test(domain)) return false;
+  const key = companyKey(company);
+  if (!key) return false;
+  const compact = key.replace(/ /g, "");
+  const first = key.split(" ")[0] ?? "";
+  const base = baseDomain(domain);
+  const site = base.split(".")[0] ?? "";
+  // the whole name, the whole name with its ending (shield.ai), or a long enough first word (intuitive for Intuitive Surgical)
+  return site === compact || base.replace(/\./g, "") === compact || (first.length >= 4 && site === first);
+}
+
+// true when the sender's site is the same site as the card's posting link, like jobs@acme.com for careers.acme.com
+export function senderMatchesUrl(domain: string, url: string | null | undefined): boolean {
+  if (!domain || !url || PERSONAL_MAIL.test(domain)) return false;
+  try {
+    return baseDomain(new URL(url).hostname) === baseDomain(domain);
+  } catch {
+    return false;
+  }
+}
+
+// true when an email from this sender may move or make a card on its own: a known job system, or the card's own company
+// or posting site. anything else waits in review, since anyone can write "your application to stripe" in an email
+export function trustedSender(domain: string, card: { company: string | null; url: string | null } | null, company: string | null): boolean {
+  if (knownJobSender(domain)) return true;
+  if (card) return senderMatchesCompany(domain, card.company) || senderMatchesUrl(domain, card.url);
+  return senderMatchesCompany(domain, company);
 }
 
 // a tracker card as the matcher needs it

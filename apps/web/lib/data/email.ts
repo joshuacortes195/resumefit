@@ -5,7 +5,7 @@ import { EMAIL_READ_SYSTEM, emailReadPrompt, emailReadSchema } from "@/lib/ai/pr
 import { redact } from "@/lib/ai/redact";
 import { generateJSON, readyProviders, type ReadyProvider } from "@/lib/ai/router";
 import { addInterview, createJob, getJob, listInterviews, updateJob } from "@/lib/data/jobs";
-import { matchCard, movesForward, readEmail, type EmailStage, type IncomingEmail, type Sender } from "@/lib/email-intake";
+import { matchCard, movesForward, readEmail, trustedSender, type EmailStage, type IncomingEmail, type Sender } from "@/lib/email-intake";
 
 // what the intake did with one email
 export type IntakeResult = "moved" | "created" | "kept" | "review" | "ignored";
@@ -91,7 +91,8 @@ export async function ingestEmail(userId: string, messageId: string, email: Inco
         stage = reply.stage;
         company = company ?? reply.company;
         title = title ?? reply.job_title;
-        confidence = reply.stage ? reply.confidence : "low";
+        // a model's read is only ever a guess for the person, it never moves or makes a card on its own
+        confidence = "low";
       }
     }
 
@@ -101,23 +102,26 @@ export async function ingestEmail(userId: string, messageId: string, email: Inco
       .where(and(eq(schema.jobs.userId, userId), eq(schema.jobs.archived, false))));
     const match = matchCard({ company, title }, cards);
     const sure = stage !== null && confidence === "high";
+    // the mail script said the sender failed its checks, so nothing happens without the person
+    const mayAct = email.verified !== false;
 
-    // one card clearly fits: it moves forward, or stays put when the email is about an earlier step
-    if (sure && match.card && match.sure) {
-      const card = cards.find((entry) => entry.id === match.card?.id);
-      if (card && movesForward(card.status, stage as EmailStage)) {
+    // one card clearly fits: it moves forward, or stays put when the email is about an earlier step.
+    // only when the sender is a job system or the card's own company, otherwise it goes to review below
+    const fitted = match.card && match.sure ? cards.find((entry) => entry.id === match.card?.id) : undefined;
+    if (sure && mayAct && fitted && trustedSender(read.sender.domain, fitted, company)) {
+      const card = fitted;
+      if (movesForward(card.status, stage as EmailStage)) {
         await moveCard(userId, card.id, stage as EmailStage, email.receivedAt, Boolean(card.dateApplied));
         await addDates(userId, card.id, read.dueAt, read.interviewAt);
         return await finish({ result: "moved", jobId: card.id, status: stage as EmailStage });
       }
-      if (card) {
-        await addDates(userId, card.id, read.dueAt, read.interviewAt);
-        return await finish({ result: "kept", jobId: card.id, status: card.status });
-      }
+      await addDates(userId, card.id, read.dueAt, read.interviewAt);
+      return await finish({ result: "kept", jobId: card.id, status: card.status });
     }
 
-    // no card at that company: a new one is made in that stage, and its arrival counts as a move so the dashboard hears about it
-    if (sure && company && match.candidates === 0) {
+    // no card at that company: a new one is made in that stage, and its arrival counts as a move so the dashboard hears about it.
+    // only from a job system or the company's own site, so a made up email can't put a fake offer on the board
+    if (sure && mayAct && company && match.candidates === 0 && trustedSender(read.sender.domain, null, company)) {
       const job = await createJob(userId, { title: title ?? UNKNOWN_ROLE, company, status: stage as EmailStage });
       await updateJob(userId, job.id, { dateApplied: dayOf(email.receivedAt) });
       await db.insert(schema.jobStageChanges).values({ userId, jobId: job.id, fromStatus: "saved", toStatus: stage as EmailStage, source: "email" });

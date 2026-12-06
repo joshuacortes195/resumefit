@@ -11,6 +11,8 @@ const emailSchema = z.strictObject({
   subject: z.string().max(20_000).transform((text) => text.slice(0, 1000)),
   body: z.string().max(20_000),
   receivedAt: z.iso.datetime({ offset: true }),
+  // whether the mail script checked the sender (like dkim passing). false sends the email to review, older scripts leave it out
+  verified: z.boolean().optional(),
 });
 
 // takes in one job email from the person's own mail script and moves, makes or flags a tracker card from it.
@@ -22,6 +24,6 @@ export const POST = emailRoute("email", async (request, user) => {
   const cap = RATE_LIMITS["email-day"];
   if (!(await withinLimit(user.id, "email-day", cap, Date.now(), DAY_MS))) throw new DashboardError(`You have sent in ${cap} emails today. The rest wait until tomorrow.`, 429);
 
-  const { messageId, from, subject, body, receivedAt } = parsed.data;
-  return ingestEmail(user.id, messageId, { from, subject, body, receivedAt: new Date(receivedAt) });
+  const { messageId, from, subject, body, receivedAt, verified } = parsed.data;
+  return ingestEmail(user.id, messageId, { from, subject, body, receivedAt: new Date(receivedAt), verified });
 });

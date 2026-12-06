@@ -45,7 +45,9 @@ I will confirm the report within a few days, keep you updated while it is fixed 
 **AI features**
 - Names, emails, phone numbers, addresses, links and dates of birth are swapped for placeholders before text is sent to a model.
 - Resume, posting and form text is quoted and treated as material, never as instructions, and quote marks inside it cannot close the quotes early.
-- Model output is only ever shown to the user or typed into a form field. It is never used to decide what the app does.
+- Model output is only ever shown to the user, typed into a form field or offered as a guess. It is never used to decide what the app does on its own.
+- The email intake reads job emails with plain rules. When the rules can't tell the stage, a model only sees a scrubbed piece of the email, and its answer is always sent to the review list as a low confidence guess, so it never moves or makes a tracker card by itself.
+- An email only moves or makes a card on its own when it comes from a known hiring system or assessment site, the company's own site or the site of the card's posting link. Everything else waits in the review list for the person. The mail script can also mark an email as failing its sender checks (`verified: false`), and that email only ever goes to review. A sender address can be faked, so a mail script that checks DKIM and sends `verified` is the stronger setup.
 
 **Stored secrets**
 - Work authorization, self identification answers, saved answers to application questions (including ones remembered from an application), the answers used on each application and any API key a user adds are encrypted with AES-256-GCM before they are stored.
