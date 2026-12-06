@@ -82,3 +82,20 @@ describe("the security contact file", () => {
     for (const line of lines) expect(line).toMatch(/^(Contact|Expires|Policy|Preferred-Languages|Canonical): \S+$/);
   });
 });
+
+describe("which addresses are open without signing in", () => {
+  // true when the proxy lets a signed out visitor through. pages are sent to sign in, api calls get a 401
+  const open = async (path: string) => {
+    signedOut();
+    const answer = await proxy(new NextRequest(`http://localhost${path}`));
+    return answer.headers.get("location") === null && answer.status !== 401;
+  };
+
+  it("lets the public pages and the keyed apis through", async () => {
+    for (const path of ["/sign-in", "/privacy", "/terms", "/scans/sample", "/robots.txt", "/auth/callback", "/api/ext/me", "/api/dashboard/tracker", "/api/email/ingest", "/api/health", "/api/cron/feed"]) expect(await open(path), path).toBe(true);
+  });
+
+  it("sends look alikes to sign in", async () => {
+    for (const path of ["/sign-in-x", "/sign-inx", "/scans/sample-x", "/scans/sample/x", "/privacy-x", "/terms2", "/authx", "/api/healthz", "/api/cron/feed-x", "/api/extx", "/api/dashboardx/tracker"]) expect(await open(path), path).toBe(false);
+  });
+});

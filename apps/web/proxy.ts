@@ -4,8 +4,9 @@ import { fromAnotherSite } from "@/lib/same-origin";
 // the same settings the server side sign in client uses, so the session cookies cannot be read by scripts in the page and last 90 days
 import { SESSION_COOKIE, withSessionAge } from "@/lib/supabase/session-cookie";
 
-// pages anyone can open without signing in, the security contact file included
-const PUBLIC = /^\/(sign-in|auth\/|privacy|terms|robots\.txt$|\.well-known\/security\.txt$|api\/ext\/|api\/dashboard\/|api\/email\/|api\/health$|api\/cron\/feed$|scans\/sample)/;
+// pages anyone can open without signing in, the security contact file included. single pages have to match whole,
+// so a look alike like /sign-in-x or /scans/sample-x still needs a sign in, and only the folders below take anything under them
+const PUBLIC = /^\/(?:(?:sign-in|privacy|terms|robots\.txt|\.well-known\/security\.txt|api\/health|api\/cron\/feed|scans\/sample)$|(?:auth|api\/ext|api\/dashboard|api\/email)\/)/;
 
 // pages that are the same for everyone, so a shared cache may keep them. everything else is one person's own
 const SAME_FOR_EVERYONE = /^\/(sign-in|privacy|terms|scans\/sample|\.well-known\/security\.txt)?$/;
