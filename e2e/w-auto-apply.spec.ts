@@ -130,7 +130,9 @@ test("fill in the application profile, then let the extension fill a form and st
   cpSync(EXTENSION, copy, { recursive: true });
   const manifestPath = path.join(copy, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  writeFileSync(manifestPath, JSON.stringify({ ...manifest, host_permissions: ["https://*/*", "http://localhost/*"] }));
+  // it also trusts the app on this machine, like a dev build does, since the download only trusts the live app
+  const ownApp = `${(JSON.parse(Buffer.from(code, "base64").toString()) as { apiBase: string }).apiBase}/*`;
+  writeFileSync(manifestPath, JSON.stringify({ ...manifest, host_permissions: ["https://*/*", "http://localhost/*"], externally_connectable: { matches: [...manifest.externally_connectable.matches, ownApp] } }));
   const context = await chromium.launchPersistentContext("", { channel: "chromium", args: [`--disable-extensions-except=${copy}`, `--load-extension=${copy}`] });
   try {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
@@ -281,7 +283,9 @@ test("with sending switched on, the extension fills a form, presses Submit once 
   cpSync(EXTENSION, copy, { recursive: true });
   const manifestPath = path.join(copy, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  writeFileSync(manifestPath, JSON.stringify({ ...manifest, host_permissions: ["https://*/*", "http://localhost/*"] }));
+  // it also trusts the app on this machine, like a dev build does, since the download only trusts the live app
+  const ownApp = `${(JSON.parse(Buffer.from(code, "base64").toString()) as { apiBase: string }).apiBase}/*`;
+  writeFileSync(manifestPath, JSON.stringify({ ...manifest, host_permissions: ["https://*/*", "http://localhost/*"], externally_connectable: { matches: [...manifest.externally_connectable.matches, ownApp] } }));
   const context = await chromium.launchPersistentContext("", { channel: "chromium", args: [`--disable-extensions-except=${copy}`, `--load-extension=${copy}`] });
   try {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));

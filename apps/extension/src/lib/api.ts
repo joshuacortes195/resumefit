@@ -28,9 +28,10 @@ export function parseConnectionCode(code: string, trusted: string[] = trustedApp
     const parsed = JSON.parse(atob(code.trim())) as Partial<Connection>;
     if (typeof parsed.apiBase !== "string" || typeof parsed.token !== "string") return null;
     const url = new URL(parsed.apiBase);
-    // a trusted copy of the app over https, or your own machine while developing
-    const ownMachine = url.hostname === "localhost";
-    if (!ownMachine && (url.protocol !== "https:" || !trusted.includes(url.origin))) return null;
+    // only a copy of the app the manifest lists. the download only lists the live app, a dev build adds your own machine
+    if (!trusted.includes(url.origin)) return null;
+    // and over https, apart from your own machine in a dev build
+    if (url.protocol !== "https:" && url.hostname !== "localhost") return null;
     return { apiBase: url.origin, token: parsed.token };
   } catch {
     return null;

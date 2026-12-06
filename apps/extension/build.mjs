@@ -24,13 +24,15 @@ for (const [name, format] of [
     logLevel: "warn",
   });
 }
-// the copy people download only takes a connection from the live app. the address of a copy running on your own machine
-// is taken out, unless this is a build for working on the extension itself (EXTENSION_DEV=1)
-if (!process.env.EXTENSION_DEV) {
+// the copy people download only trusts the live app, which is all the manifest lists. a build for working on the extension
+// itself (EXTENSION_DEV=1) also trusts the app running on your own machine, for connecting and for its pages
+if (process.env.EXTENSION_DEV) {
   const manifestPath = path.join(outDir, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  manifest.externally_connectable.matches = manifest.externally_connectable.matches.filter((match) => !match.startsWith("http://localhost"));
+  manifest.externally_connectable.matches = [...manifest.externally_connectable.matches, "http://localhost:3000/*"];
+  manifest.optional_host_permissions = [...manifest.optional_host_permissions, "http://localhost/*"];
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log("Dev build: this copy also trusts http://localhost:3000. Don't commit the zip it makes.");
 }
 
 // zip it up for the download button on the web app's Chrome Extension page.

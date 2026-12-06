@@ -60,9 +60,23 @@ describe("connection codes", () => {
   const code = (apiBase: string) => btoa(JSON.stringify({ apiBase, token: "rf_key" }));
   const trusted = ["https://resumefit-three.vercel.app"];
 
-  it("takes a code for a copy of the app the extension trusts, or one on this machine", () => {
+  it("takes a code for a copy of the app the extension trusts", () => {
     expect(parseConnectionCode(code("https://resumefit-three.vercel.app/extension"), trusted)).toEqual({ apiBase: "https://resumefit-three.vercel.app", token: "rf_key" });
-    expect(parseConnectionCode(code("http://localhost:3000"), trusted)).toEqual({ apiBase: "http://localhost:3000", token: "rf_key" });
+  });
+
+  it("turns away a code for this machine in the download, and only a dev build that lists it takes one", () => {
+    expect(parseConnectionCode(code("http://localhost:3000"), trusted)).toBeNull();
+    expect(parseConnectionCode(code("http://localhost:4000"), trusted)).toBeNull();
+    const dev = [...trusted, "http://localhost:3000"];
+    expect(parseConnectionCode(code("http://localhost:3000"), dev)).toEqual({ apiBase: "http://localhost:3000", token: "rf_key" });
+    // even a dev build only takes the port it lists
+    expect(parseConnectionCode(code("http://localhost:4000"), dev)).toBeNull();
+  });
+
+  it("checks the shipped manifest trusts nothing on this machine", () => {
+    const manifest = JSON.parse(readFileSync(path.join(import.meta.dirname, "../../public/manifest.json"), "utf8")) as { externally_connectable: { matches: string[] }; optional_host_permissions: string[] };
+    expect(manifest.externally_connectable.matches).toEqual(["https://resumefit-three.vercel.app/*"]);
+    expect(manifest.optional_host_permissions.some((match) => match.includes("localhost"))).toBe(false);
   });
 
   it("turns away a code that points anywhere else", () => {
