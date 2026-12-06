@@ -26,8 +26,9 @@ export const RATE_LIMITS = {
   "account-export": 3,
   // shared by everyone, for the job refresh address when it has no secret. this one is per ten minutes
   "feed-refresh": 1,
-  // sign in emails one address can ask for, and sign in tries from one connection. these two are per quarter of an hour
-  "sign-in-email": 5,
+  // sign in emails one address can ask for, per hour, so nobody can flood someone's inbox with links
+  "sign-in-email": 3,
+  // sign in tries from one connection, per quarter of an hour
   "sign-in-ip": 20,
   // tries at the code from a sign in email, per address, so nobody can try every number
   "sign-in-code": 10,
@@ -106,7 +107,7 @@ export async function clearSignInLimits(email: string): Promise<void> {
   await db.delete(schema.appSettings).where(like(schema.appSettings.key, `rate:${signInCountKey(email)}:%`));
 }
 
-// counters nobody has touched in this long are finished, the longest window is a quarter of an hour
+// counters nobody has touched in this long are finished, the longest window is a day
 const STALE_MS = 24 * 60 * 60_000;
 
 // clears out counters that ran out long ago and says how many went. without this the table grows by one row

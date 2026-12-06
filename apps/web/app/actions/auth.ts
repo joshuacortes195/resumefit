@@ -26,8 +26,9 @@ async function rememberInvite(code: string): Promise<void> {
   if (code) (await cookies()).set(INVITE_COOKIE, code, { httpOnly: true, sameSite: "lax", secure: true, maxAge: 60 * 60, path: "/" });
 }
 
-// the sign in limits are counted over a quarter of an hour
+// the sign in limits are counted over a quarter of an hour, apart from the emails sent to one address, which are counted per hour
 const SIGN_IN_WINDOW_MS = 15 * 60_000;
+const SIGN_IN_EMAIL_WINDOW_MS = 60 * 60_000;
 const TOO_MANY = "Too many tries. Wait a few minutes and try again.";
 
 // a short name for an email or a connection to count tries under, so the real thing is never written down
@@ -77,8 +78,8 @@ export async function signInWithEmail(_previous: SignInState, form: FormData): P
     await pause();
     return { sent: email };
   }
-  // one address can only be sent so many links, so nobody can use up the app's email allowance by asking over and over
-  if (!(await withinLimit(countUnder(email), "sign-in-email", undefined, Date.now(), SIGN_IN_WINDOW_MS))) return quiet ? { sent: email } : { error: TOO_MANY };
+  // one address can only be sent 3 links an hour, so nobody can flood someone's inbox or use up the app's email allowance
+  if (!(await withinLimit(countUnder(email), "sign-in-email", undefined, Date.now(), SIGN_IN_EMAIL_WINDOW_MS))) return quiet ? { sent: email } : { error: TOO_MANY };
   await rememberInvite(invite);
 
   const supabase = await supabaseServer();
