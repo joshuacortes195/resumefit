@@ -28,3 +28,6 @@ playwright-report
 
 # built extension
 apps/extension/dist
+
+# supabase cli scratch files
+supabase/.temp/
