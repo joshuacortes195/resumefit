@@ -120,8 +120,8 @@ export function readCompany(subject: string, sender: Sender): string | null {
 // which role the email is about, when it says
 export function readTitle(subject: string, body: string): string | null {
   const text = `${subject}\n${body.slice(0, 3000)}`;
-  // "for the Software Engineer Intern position"
-  const forThe = /\bfor (?:the |our |a |an )?([A-Z][\w/&,+()' -]{2,80}?)\s+(?:position|role|opening|job|req)\b/.exec(text)?.[1];
+  // "for the Software Engineer Intern position", or "your interest in the Intern - Software Engineer position"
+  const forThe = /\b(?:for|in|to) (?:the |our |a |an )?([A-Z][\w/&,+()' -]{2,80}?)\s+(?:position|role|opening|job|req)\b/.exec(text)?.[1];
   if (forThe) return forThe.trim();
   // a piece of the subject that reads like a role, like "Acme | Software Engineer Intern - Summer 2027"
   for (const part of subject.split(/\s[|–—:-]\s|\s-\s/)) {

@@ -38,6 +38,9 @@ describe("reading a job email", () => {
     expect(FIXTURES.applied.title).toBe("Software Engineer Intern");
     expect(FIXTURES.interview.title).toBe("Embedded Software Intern");
     expect(email("Acme <jobs@acme.com>", "Acme | Machine Learning Intern - Summer 2027", "Thank you for applying!").title).toBe("Machine Learning Intern");
+    // a rejection that names the role as "your interest in the ... position" and only the company in the subject
+    const nintendo = email("noreply_hr <noreply_hr@noa.nintendo.com>", "Important information about your application to Nintendo", "Thank you for your interest in the Intern - Software Engineer, Multimedia (NTD) position with Nintendo. After reviewing your application, we've decided to move forward with other candidates.");
+    expect(nintendo).toMatchObject({ stage: "rejected", company: "Nintendo", title: "Intern - Software Engineer, Multimedia (NTD)" });
   });
 
   it("reads the assessment's due date and the interview's time", () => {
@@ -97,6 +100,9 @@ describe("matching an email to a card", () => {
 
   it("guesses but is not sure with several cards at the company and no role named", () => {
     expect(matchCard({ company: "Anduril", title: null }, cards)).toMatchObject({ card: { id: "a2" }, sure: false, candidates: 2 });
+    // two cards at one company, the role in the email picks the right one even when the other was touched more recently
+    const two = [card("n1", "Intern - Software Engineer, Multimedia (NTD)", "Nintendo", 48), card("n2", "Intern - IT Platform Engineer", "Nintendo", 1)];
+    expect(matchCard({ company: "Nintendo", title: "Intern - Software Engineer, Multimedia (NTD)" }, two)).toMatchObject({ card: { id: "n1" }, sure: true });
   });
 
   it("finds nothing at a company with no card", () => {
