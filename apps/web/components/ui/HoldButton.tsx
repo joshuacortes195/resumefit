@@ -60,8 +60,8 @@ export function HoldButton({ onConfirm, children, label, holdMs = 1200, classNam
 
   // one frame: fills while held, drains when not, stops at the ends
   function tick(now: number) {
-    // a frame time can land a hair before the start time, so never step backwards
-    const dt = Math.max(0, Math.min(64, now - last.current));
+    // a frame time can land a hair before the start time, so never step backwards. slow frames still count, a long gap like a hidden tab is capped
+    const dt = Math.max(0, Math.min(250, now - last.current));
     last.current = now;
     const step = dt / holdMs;
     // turned off mid hold: let go
