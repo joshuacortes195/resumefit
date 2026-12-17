@@ -8,6 +8,7 @@ import { deleteResumeAction, duplicateResumeAction, makeBaseResume, renameResume
 import type { ActionResult } from "@/app/actions/scans";
 import { Dropzone } from "@/components/scan/dropzone";
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LocalTime } from "@/components/local-time";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -290,9 +291,10 @@ function UploadModal({ open, onClose, onDone }: { open: boolean; onClose: () => 
         <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
           Cancel
         </button>
-        <button type="button" disabled={!file || pending} onClick={upload} className={PRIMARY_BUTTON}>
-          {pending ? "Reading your resume..." : "Save resume"}
-        </button>
+        {/* save resume: the button fills while the file is read */}
+        <ProgressButton type="button" disabled={!file || pending} pending={pending} workingLabel="Reading your resume..." onClick={upload} className={PRIMARY_BUTTON}>
+          Save resume
+        </ProgressButton>
       </div>
     </Modal>
   );

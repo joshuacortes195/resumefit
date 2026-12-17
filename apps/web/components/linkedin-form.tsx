@@ -7,6 +7,7 @@ import { Plus, Trash2, Upload, UserSearch } from "lucide-react";
 import type { LinkedinProfile } from "@resumefit/scoring";
 import { createLinkedinReport } from "@/app/actions/practice";
 import { GREY_BUTTON, INPUT, LINK_BUTTON, RAISED, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 
 type ProfileFields = { headline: string; about: string; experience: string; skills: string; url: string };
 
@@ -172,10 +173,11 @@ export function LinkedinForm({ imported, jobs }: LinkedinFormProps) {
           {error}
         </p>
       )}
-      <button type="submit" disabled={pending} className={GREY_BUTTON}>
+      {/* score my profile, the button fills while the profile is scored */}
+      <ProgressButton type="submit" disabled={pending} pending={pending} workingLabel="Scoring your profile..." className={GREY_BUTTON}>
         <UserSearch className="size-4" aria-hidden />
-        {pending ? "Scoring your profile..." : "Score my profile"}
-      </button>
+        Score my profile
+      </ProgressButton>
     </form>
   );
 }

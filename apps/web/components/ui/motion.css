@@ -7,6 +7,8 @@
   initial-value: 120%;
 }
 
+/* everything below sits in the components layer, so tailwind utilities and app css can still override it */
+@layer components {
 /* easings and timings every animation pulls from */
 :root {
   /* fast out, soft landing, for most enters */
@@ -27,6 +29,9 @@
   --ui-accent: var(--accent, #f0c47a);
   --ui-ink: var(--ink, #eadfcc);
   --ui-danger: var(--ribbon, #d23a2e);
+  /* quiet text, and the fill of a picked pill */
+  --ui-muted: var(--muted, #b5a790);
+  --ui-pill: var(--cream, #eadfcc);
 }
 
 /* selected text gets a dotted underline in the accent color, plus a light tint */
@@ -364,4 +369,6 @@
   to {
     opacity: 0;
   }
+}
+
 }

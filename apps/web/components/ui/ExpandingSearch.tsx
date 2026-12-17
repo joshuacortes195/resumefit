@@ -48,7 +48,7 @@ export function ExpandingSearch({ value, onChange, onSubmit, label, placeholder,
       {open ? (
         <>
           {/* the icon stays where it was, now as a plain mark */}
-          <span aria-hidden="true" className="shrink-0 text-muted">
+          <span aria-hidden="true" className="shrink-0 text-[var(--ui-muted)]">
             {icon}
           </span>
           <label htmlFor={inputId} className="sr-only">
@@ -72,13 +72,13 @@ export function ExpandingSearch({ value, onChange, onSubmit, label, placeholder,
             spellCheck={false}
             enterKeyHint="search"
             maxLength={maxLength}
-            className="reveal-wipe min-w-0 flex-1 bg-transparent py-3 font-sans text-[16px] text-foreground outline-none placeholder:text-muted"
+            className="reveal-wipe min-w-0 flex-1 bg-transparent py-3 font-sans text-[16px] text-[var(--ui-ink)] outline-none placeholder:text-[var(--ui-muted)]"
           />
           {trailing}
         </>
       ) : (
         // closed: just the icon, a full 52px tap target
-        <button type="button" aria-label={label} aria-expanded={false} onClick={() => setOpen(true)} className="grid size-[52px] place-items-center rounded-full text-ink">
+        <button type="button" aria-label={label} aria-expanded={false} onClick={() => setOpen(true)} className="grid size-[52px] place-items-center rounded-full text-[var(--ui-ink)]">
           {icon}
         </button>
       )}

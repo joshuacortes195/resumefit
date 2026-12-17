@@ -11,6 +11,7 @@ import { generateCoverLetter, generateThankYou } from "@/app/actions/writing";
 import { LocalTime } from "@/components/local-time";
 import { ScoreRing } from "@/components/score-ring";
 import { INPUT, LINK_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { StatusSelect } from "@/components/ui/status-select";
@@ -248,9 +249,9 @@ function JobTabPanel({ data, pending, run }: PanelProps) {
           Date applied
           <input name="dateApplied" type="date" defaultValue={job.dateApplied ?? ""} className={`${INPUT} mt-1`} />
         </label>
-        <button type="submit" disabled={pending} className={`${PRIMARY_BUTTON} w-full`}>
-          {pending ? "Saving..." : "Save"}
-        </button>
+        <ProgressButton type="submit" disabled={pending} pending={pending} workingLabel="Saving..." className={`${PRIMARY_BUTTON} w-full`}>
+          Save
+        </ProgressButton>
       </div>
     </form>
   );
@@ -356,9 +357,9 @@ function CoverLetterPanel({ data, pending, run }: PanelProps) {
       <textarea aria-label="Cover letter" value={content} onChange={(event) => setContent(event.target.value)} placeholder="Write or paste your cover letter for this job." className={`${INPUT} h-80 resize-y p-3 leading-6`} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted">{content.trim() ? `${content.trim().split(/\s+/).length} words` : "Most cover letters run 150 to 350 words."}</p>
-        <button type="button" disabled={pending} onClick={() => run(() => saveJobCoverLetter(data.job.id, content))} className={PRIMARY_BUTTON}>
-          {pending ? "Saving..." : "Save cover letter"}
-        </button>
+        <ProgressButton type="button" disabled={pending} pending={pending} workingLabel="Saving..." onClick={() => run(() => saveJobCoverLetter(data.job.id, content))} className={PRIMARY_BUTTON}>
+          Save cover letter
+        </ProgressButton>
       </div>
     </div>
   );
@@ -605,9 +606,9 @@ function InterviewsPanel({ data, pending, run }: PanelProps) {
                 Cancel
               </button>
             )}
-            <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
-              {pending ? "Saving..." : "Save interview"}
-            </button>
+            <ProgressButton type="submit" disabled={pending} pending={pending} workingLabel="Saving..." className={PRIMARY_BUTTON}>
+              Save interview
+            </ProgressButton>
           </div>
         </form>
       ) : (

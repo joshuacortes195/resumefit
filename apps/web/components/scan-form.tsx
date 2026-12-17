@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LoaderCircle, ScanSearch, Sparkles, Star } from "lucide-react";
+import { ChevronDown, ScanSearch, Sparkles, Star } from "lucide-react";
 import { Dropzone } from "@/components/scan/dropzone";
 import { INPUT, LINK_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import { Tabs } from "@/components/ui/tabs";
 
 // a saved resume as the picker shows it
@@ -201,10 +202,11 @@ export function ScanForm({ resumes, rescan, job, next }: ScanFormProps) {
 
       {/* scan button, plus a way to see an example first */}
       <div className="mt-5 flex flex-wrap items-center gap-4">
-        <button type="submit" value={next === "optimize" ? "optimize" : "scan"} disabled={!hasResume || !hasJob || pending} className={PRIMARY_BUTTON}>
-          {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : next === "optimize" ? <Sparkles className="size-4" aria-hidden /> : <ScanSearch className="size-4" aria-hidden />}
-          <span aria-live="polite">{pending ? `${PROGRESS[step]}...` : rescan ? "Rescan" : next === "optimize" ? "AI Optimize" : "Scan"}</span>
-        </button>
+        {/* the scan runs as a form submit, the button shows the step it is on while it works */}
+        <ProgressButton type="submit" value={next === "optimize" ? "optimize" : "scan"} disabled={!hasResume || !hasJob || pending} pending={pending} workingLabel={`${PROGRESS[step]}...`} className={PRIMARY_BUTTON}>
+          {next === "optimize" ? <Sparkles className="size-4" aria-hidden /> : <ScanSearch className="size-4" aria-hidden />}
+          <span aria-live="polite">{rescan ? "Rescan" : next === "optimize" ? "AI Optimize" : "Scan"}</span>
+        </ProgressButton>
         {/* scan first, then go straight to the rewrite suggestions */}
         {!rescan && next !== "optimize" && (
           <button type="submit" value="optimize" disabled={!hasResume || !hasJob || pending} className={SECONDARY_BUTTON}>

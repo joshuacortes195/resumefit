@@ -78,6 +78,8 @@
   --ui-accent: var(--ink);
   --ui-ink: var(--foreground);
   --ui-danger: var(--danger);
+  --ui-pill: var(--foreground);
+  --ui-muted: var(--muted);
 }
 
 /* each part of the app wears its own color. the html tag says which part we are in */

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
 import { saveProfileAction } from "@/app/actions/profile";
 import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DEGREES, EEO_OPTIONS, MAX_DAILY_SENDS, JOB_TYPES, MONTHS, PRONOUNS, REMOTE_PREFERENCES, WORK_AUTHORIZATIONS, type Profile, type ProfileInput } from "@/lib/profile";
 
@@ -306,10 +307,11 @@ export function ProfileForm({ profile, back = "/settings", prefilled = 0 }: { pr
 
         <div className="flex items-center gap-4 border-t border-border pt-5">
           {/* saves everything and goes back */}
-          <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
+          {/* finished saves everything, the button fills while it does */}
+          <ProgressButton type="submit" disabled={pending} pending={pending} workingLabel="Saving..." className={PRIMARY_BUTTON}>
             <Check className="size-4" aria-hidden />
-            {pending ? "Saving..." : "Finished"}
-          </button>
+            Finished
+          </ProgressButton>
           <p aria-live="polite" className={`text-sm ${message?.ok ? "text-success" : "text-danger"}`}>
             {message?.text}
           </p>

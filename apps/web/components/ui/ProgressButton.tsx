@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSPropert
 import { IconSwap } from "./IconSwap";
 
 // props: a normal button plus the async job and optional labels for each step
-type ProgressButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "children"> & {
+type ProgressButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   // the job, the button turns into its progress bar while this runs
-  onRun: () => Promise<unknown>;
+  onRun?: () => Promise<unknown>;
+  // or the screen says when it's working, like a form submit or a transition, and the button follows
+  pending?: boolean;
   children: ReactNode;
   // shown while working, like "Sending"
   workingLabel?: ReactNode;
@@ -25,38 +27,61 @@ type Phase = "idle" | "working" | "done" | "failed";
 const DONE_MS = 1100;
 
 // a button that becomes its own progress bar while its job runs, then turns back
-export function ProgressButton({ onRun, children, workingLabel, doneLabel, progress, className = "", labelClassName = "", onError, disabled, ...rest }: ProgressButtonProps) {
+export function ProgressButton({ onRun, pending, children, workingLabel, doneLabel, progress, className = "", labelClassName = "", onError, disabled, onClick, ...rest }: ProgressButtonProps) {
   const [phase, setPhase] = useState<Phase>("idle");
   // the bar's fill, 0 to 1
   const [fill, setFill] = useState(0);
-  // the creeping timer for jobs that don't report progress
-  const creep = useRef<number | null>(null);
   // false after unmount, so a late finish doesn't set state
   const alive = useRef(true);
   // true from the tap until the button is back to idle, so a fast second tap can't start the job twice
   const busy = useRef(false);
-  // the timer that turns the done state back to idle
-  const reset = useRef<number | null>(null);
   useEffect(
     () => () => {
       alive.current = false;
-      if (creep.current !== null) window.clearInterval(creep.current);
-      if (reset.current !== null) window.clearTimeout(reset.current);
     },
     [],
   );
 
+  // following the screen's own pending flag: rising starts the bar, falling finishes it
+  const [seenPending, setSeenPending] = useState(pending);
+  if (pending !== seenPending) {
+    setSeenPending(pending);
+    if (pending) {
+      setPhase("working");
+      setFill(0.12);
+    } else if (phase === "working") {
+      setPhase("done");
+      setFill(1);
+    }
+  }
+
+  // while working the bar creeps toward 90%, so it never looks stuck
+  useEffect(() => {
+    if (phase !== "working") return;
+    const t = window.setInterval(() => setFill((f) => f + (0.9 - f) * 0.12), 160);
+    return () => window.clearInterval(t);
+  }, [phase]);
+
+  // done or failed turns back into the plain button after a moment
+  useEffect(() => {
+    if (phase !== "done" && phase !== "failed") return;
+    const t = window.setTimeout(() => {
+      busy.current = false;
+      setPhase("idle");
+      setFill(0);
+    }, phase === "done" ? DONE_MS : 300);
+    return () => window.clearTimeout(t);
+  }, [phase]);
+
   // real progress wins over the creep when it's given
   const shown = phase === "working" && progress !== undefined ? Math.max(fill, progress) : fill;
 
-  // runs the job: fills straight away so it answers inside the doherty threshold, creeps toward 90%, then fills and resets
+  // runs the job: fills straight away so it answers inside the doherty threshold, then fills and resets
   async function run() {
-    if (busy.current) return;
+    if (!onRun || busy.current) return;
     busy.current = true;
-    if (reset.current !== null) window.clearTimeout(reset.current);
     setPhase("working");
     setFill(0.12);
-    creep.current = window.setInterval(() => setFill((f) => f + (0.9 - f) * 0.12), 160);
     let ok = true;
     try {
       await onRun();
@@ -64,18 +89,9 @@ export function ProgressButton({ onRun, children, workingLabel, doneLabel, progr
       ok = false;
       onError?.(error);
     }
-    if (creep.current !== null) window.clearInterval(creep.current);
-    creep.current = null;
     if (!alive.current) return;
     setFill(1);
     setPhase(ok ? "done" : "failed");
-    reset.current = window.setTimeout(() => {
-      reset.current = null;
-      busy.current = false;
-      if (!alive.current) return;
-      setPhase("idle");
-      setFill(0);
-    }, ok ? DONE_MS : 300);
   }
 
   // which label is on, swapped with the blur cross fade
@@ -87,7 +103,10 @@ export function ProgressButton({ onRun, children, workingLabel, doneLabel, progr
       {...rest}
       disabled={disabled}
       aria-busy={phase === "working" || undefined}
-      onClick={() => void run()}
+      onClick={(e) => {
+        onClick?.(e);
+        void run();
+      }}
       className={`progress-btn ${phase === "done" ? "is-done" : ""} ${className}`}
       style={{ ...rest.style, ["--progress" as string]: String(shown) } as CSSProperties}
     >

@@ -19,6 +19,7 @@ import { BestResume } from "@/components/report/best-resume";
 import { WhyScore } from "@/components/report/why-score";
 import { ScoreRing } from "@/components/score-ring";
 import { CARD, INPUT, LINK_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import { Tabs } from "@/components/ui/tabs";
 import { Modal } from "@/components/ui/modal";
 import type { ReportData } from "@/lib/report-data";
@@ -470,9 +471,9 @@ function DialogFooter({ error, pending, onCancel, label = "Save" }: { error: str
         <button type="button" onClick={onCancel} className={SECONDARY_BUTTON}>
           Cancel
         </button>
-        <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
-          {pending ? "Saving..." : label}
-        </button>
+        <ProgressButton type="submit" disabled={pending} pending={pending} workingLabel="Saving..." className={PRIMARY_BUTTON}>
+          {label}
+        </ProgressButton>
       </div>
     </>
   );

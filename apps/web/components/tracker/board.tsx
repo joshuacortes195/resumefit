@@ -27,6 +27,7 @@ import { RefreshOnFocus } from "@/components/refresh-on-focus";
 import { useInBrowser } from "@/components/local-time";
 import { JobScore } from "@/components/score-ring";
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
 import type { BoardJob } from "@/lib/data/jobs";
 import { addedOn, localToday } from "@/lib/job-tabs";
@@ -375,9 +376,10 @@ function AddJobModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
             Cancel
           </button>
-          <button type="submit" disabled={pending || importing} className={PRIMARY_BUTTON}>
-            {pending ? "Adding..." : "Add job"}
-          </button>
+          {/* add job: the button fills while the job is saved */}
+          <ProgressButton type="submit" disabled={pending || importing} pending={pending} workingLabel="Adding..." className={PRIMARY_BUTTON}>
+            Add job
+          </ProgressButton>
         </div>
       </form>
     </Modal>

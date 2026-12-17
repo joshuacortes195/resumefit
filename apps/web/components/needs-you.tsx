@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Send } from "lucide-react";
 import { answerApplication } from "@/app/actions/applications";
 import { CARD, INPUT, LINK_BUTTON, PRIMARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import { startAutoApply } from "@/lib/extension-client";
 import type { WaitingRun } from "@/lib/data/applications";
 
@@ -93,10 +94,11 @@ function RunCard({ run }: { run: WaitingRun }) {
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
+            {/* save and send, or send it, fills while the answers go out */}
+            <ProgressButton type="submit" disabled={pending} pending={pending} workingLabel="Working..." className={PRIMARY_BUTTON}>
               <Send className="size-4" aria-hidden />
-              {pending ? "Working..." : run.questions.length > 0 ? "Save and send" : "Send it"}
-            </button>
+              {run.questions.length > 0 ? "Save and send" : "Send it"}
+            </ProgressButton>
             {error && (
               <p role="alert" className="text-sm text-danger">
                 {error}

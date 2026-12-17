@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { animate, prefersReducedMotion } from "./interactions";
+import { rubberband } from "./math";
 
 // props for the rubber band slider
 type SliderProps = {
@@ -15,16 +16,6 @@ type SliderProps = {
   disabled?: boolean;
   className?: string;
 };
-
-// how far the track can stretch past its end, in px
-const MAX_STRETCH = 18;
-
-// rubber band: pulls get harder the further you go, like ios scroll
-export function rubberband(distance: number, limit = MAX_STRETCH): number {
-  const sign = Math.sign(distance);
-  const d = Math.abs(distance);
-  return sign * limit * (1 - 1 / (d / (limit * 2.2) + 1));
-}
 
 // a slider whose track stretches when you drag past either end and springs back when you let go
 export function Slider({ value, min = 0, max, step = 1, onChange, label, valueText, disabled = false, className = "" }: SliderProps) {
@@ -154,12 +145,12 @@ export function Slider({ value, min = 0, max, step = 1, onChange, label, valueTe
       className={`relative flex h-11 cursor-pointer touch-none items-center rounded-full ${disabled ? "opacity-40" : ""} ${className}`}
     >
       {/* the bar that stretches */}
-      <div ref={body} className="relative h-1.5 w-full rounded-full bg-ink/15">
+      <div ref={body} className="relative h-1.5 w-full rounded-full bg-[color-mix(in_srgb,var(--ui-ink)_15%,transparent)]">
         {/* the filled part up to the value */}
-        <div className="absolute inset-y-0 left-0 rounded-full bg-ink" style={{ width: `${ratio * 100}%` }} />
+        <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--ui-accent)]" style={{ width: `${ratio * 100}%` }} />
         {/* the thumb, grows a bit while held */}
         <div
-          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground shadow-[0_1px_6px_rgba(0,0,0,0.4)] transition-[scale] duration-150 motion-reduce:transition-none"
+          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--ui-pill)] shadow-[0_1px_6px_rgba(0,0,0,0.4)] transition-[scale] duration-150 motion-reduce:transition-none"
           style={{ left: `${ratio * 100}%`, scale: dragging ? "1.25" : "1" }}
         />
       </div>

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, KeyRound, X } from "lucide-react";
 import { removeOwnKey, saveOwnKey, testOwnKey } from "@/app/actions/ai";
 import { CARD, INPUT, LINK_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
+import { ProgressButton } from "@/components/ui";
 import type { AiStatus } from "@/lib/ai/status";
 
 // friendly names for the providers and the features
@@ -110,9 +111,10 @@ export function AiSettings({ status }: { status: AiStatus }) {
           <button type="button" disabled={pending || key.trim() === ""} onClick={() => run(() => testOwnKey(key), "That key works.")} className={SECONDARY_BUTTON}>
             Test
           </button>
-          <button type="button" disabled={pending || key.trim() === ""} onClick={() => run(() => saveOwnKey(key), "Your key is saved.", true)} className={PRIMARY_BUTTON}>
-            {pending ? "Checking..." : "Save key"}
-          </button>
+          {/* save key, the button fills while the key is checked and saved */}
+          <ProgressButton type="button" disabled={pending || key.trim() === ""} pending={pending} workingLabel="Checking..." onClick={() => run(() => saveOwnKey(key), "Your key is saved.", true)} className={PRIMARY_BUTTON}>
+            Save key
+          </ProgressButton>
         </div>
         <p aria-live="polite" className={`mt-2 min-h-5 text-sm ${message?.ok ? "text-success" : "text-danger"}`}>
           {message?.text}

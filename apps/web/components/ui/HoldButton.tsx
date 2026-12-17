@@ -195,7 +195,7 @@ export function HoldButton({ onConfirm, children, label, holdMs = 1200, classNam
         {children}
       </button>
       {/* small hint floating under the pill after a quick tap, also read out as the description */}
-      <span id={hintId} role="status" className={`pointer-events-none absolute top-full left-1/2 mt-1 -translate-x-1/2 whitespace-nowrap font-sans text-[11px] text-muted transition-opacity duration-200 ${hint || armed ? "opacity-100" : "opacity-0"}`}>
+      <span id={hintId} role="status" className={`pointer-events-none absolute top-full left-1/2 mt-1 -translate-x-1/2 whitespace-nowrap font-sans text-[11px] text-[var(--ui-muted)] transition-opacity duration-200 ${hint || armed ? "opacity-100" : "opacity-0"}`}>
         {armed ? "Activate again to confirm" : hint ? "Press and hold" : ""}
       </span>
     </span>

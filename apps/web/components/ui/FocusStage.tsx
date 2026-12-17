@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { stagePath } from "./math";
 import { usePresence } from "./presence";
 
 // props for the staged focus layer
 type FocusStageProps = {
-  // what stays sharp, like the picked verse. null dims nothing
+  // what stays sharp, like the picked verse. null dims the whole page
   target: HTMLElement | null;
   // true while the sheet or panel is up
   active: boolean;
@@ -13,22 +14,6 @@ type FocusStageProps = {
   // extra room around the target's lines, in px
   pad?: number;
 };
-
-// a rounded rectangle path piece, drawn the other way round so it cuts a hole
-function hole(x: number, y: number, w: number, h: number, r: number): string {
-  const rr = Math.min(r, w / 2, h / 2);
-  return `M${x + rr} ${y}H${x + w - rr}A${rr} ${rr} 0 0 1 ${x + w} ${y + rr}V${y + h - rr}A${rr} ${rr} 0 0 1 ${x + w - rr} ${y + h}H${x + rr}A${rr} ${rr} 0 0 1 ${x} ${y + h - rr}V${y + rr}A${rr} ${rr} 0 0 1 ${x + rr} ${y}Z`;
-}
-
-// the clip path: the whole screen, minus one hole per line of the target
-export function stagePath(rects: { left: number; top: number; width: number; height: number }[], vw: number, vh: number, pad = 4): string {
-  const outer = `M0 0H${vw}V${vh}H0Z`;
-  const cuts = rects
-    .filter((r) => r.width > 0 && r.height > 0)
-    .map((r) => hole(Math.round(r.left - pad), Math.round(r.top - pad / 2), Math.round(r.width + pad * 2), Math.round(r.height + pad), 8))
-    .join("");
-  return `path(evenodd, "${outer}${cuts}")`;
-}
 
 // dims and blurs the page behind a sheet, leaving the thing in focus sharp. taps pass straight through
 export function FocusStage({ target, active, zIndex = 25, pad = 4 }: FocusStageProps) {
