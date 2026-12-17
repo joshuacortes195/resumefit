@@ -59,12 +59,12 @@ export function SkillMap({ skills, score, title, kicker = "Inspection / skills" 
                 </svg>
                 <span className="sr-only">{missing ? "missing" : skill.match === "related" ? "close match" : "found"}</span>
                 {missing && (
-                  <span aria-hidden style={at(delay + 0.2)} className="pop-in rounded-full border border-dashed border-[#ff8a7a] px-2 py-0.5 font-drawing text-[10px] uppercase tracking-[0.08em] text-[#ffb3a8]">
+                  <span aria-hidden style={at(delay + 0.2)} className="pop-stamp rounded-full border border-dashed border-[#ff8a7a] px-2 py-0.5 font-drawing text-[10px] uppercase tracking-[0.08em] text-[#ffb3a8]">
                     add
                   </span>
                 )}
                 {skill.match === "related" && (
-                  <span aria-hidden style={at(delay + 0.2)} className="pop-in font-drawing text-[10px] uppercase tracking-[0.08em] text-[var(--bp-hot)]">
+                  <span aria-hidden style={at(delay + 0.2)} className="pop-stamp font-drawing text-[10px] uppercase tracking-[0.08em] text-[var(--bp-hot)]">
                     close
                   </span>
                 )}

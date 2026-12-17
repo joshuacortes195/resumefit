@@ -51,7 +51,7 @@ function SidebarLinks({ collapsed = false, onNavigate, pathname }: SidebarProps 
         href="/scans/new"
         onClick={onNavigate}
         title="New Scan"
-        className="group mb-3 flex items-center justify-center gap-2 rounded-md bg-marker px-3 py-2.5 font-display text-sm font-bold text-on-marker transition duration-150 hover:bg-[color-mix(in_srgb,var(--marker)_85%,white)] active:scale-[0.98]"
+        className="group mb-3 flex items-center justify-center gap-2 rounded-md bg-marker px-3 py-2.5 font-display text-sm font-bold text-on-marker transition duration-150 hover:bg-[color-mix(in_srgb,var(--marker)_85%,white)]"
       >
         {/* the plus sits on a dark dot */}
         <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-on-marker text-marker">

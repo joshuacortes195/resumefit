@@ -93,10 +93,10 @@ export function Landing({ inviteOnly }: { inviteOnly: boolean }) {
               everything that is off.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/sign-in" className={BUTTON_HOT}>
+              <Link href="/sign-in" className={BUTTON_HOT} data-press data-magnetic>
                 Scan my resume
               </Link>
-              <Link href="/scans/sample" className={BUTTON_LINE}>
+              <Link href="/scans/sample" className={BUTTON_LINE} data-press>
                 See a sample scan
               </Link>
             </div>
@@ -200,10 +200,10 @@ export function Landing({ inviteOnly }: { inviteOnly: boolean }) {
               <p className="mt-4 text-[var(--bp-muted)]">Start with the sample if you want to look around first. It is free, with no paywalls or credits.</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/scans/sample" className={BUTTON_LINE}>
+              <Link href="/scans/sample" className={BUTTON_LINE} data-press>
                 See a sample scan
               </Link>
-              <Link href="/sign-in" className={BUTTON_HOT}>
+              <Link href="/sign-in" className={BUTTON_HOT} data-press>
                 Sign in
               </Link>
             </div>

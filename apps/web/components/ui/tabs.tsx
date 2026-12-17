@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { GlidePill } from "@/components/ui";
 
 type TabsProps<Key extends string> = {
   // what the row of tabs is for, read out by screen readers
@@ -52,7 +53,8 @@ export function Tabs<Key extends string>({ label, tabs, value, onChange, look = 
   return (
     <div ref={list} role="tablist" aria-label={label} className={`relative flex font-medium ${line ? `border-b border-border ${size === "md" ? "gap-6" : "gap-5 text-sm"}` : "gap-1 rounded-lg bg-background p-1 text-xs"} ${className}`}>
       {/* the marker: a bar under the tab, or a white pill behind it */}
-      {marker && (
+      {/* pill look slides a kit glide pill behind the current tab, line look keeps the bar */}
+      {!line ? <GlidePill hostRef={list} activeKey={value} className="bg-surface shadow-sm" /> : marker && (
         <span
           aria-hidden
           style={{ width: marker.width, transform: `translateX(${marker.left}px)` }}
@@ -69,8 +71,8 @@ export function Tabs<Key extends string>({ label, tabs, value, onChange, look = 
             aria-selected={current}
             onClick={() => onChange(tab.key)}
             // until the marker has been measured, the current tab draws its own bar or pill so nothing flickers
-            className={`relative transition-colors duration-150 ${current ? "text-foreground" : "text-muted hover:text-foreground"} ${
-              line ? `-mb-px border-b-2 ${size === "md" ? "pb-3" : "pb-2"} ${current && !marker ? "border-primary" : "border-transparent"}` : `rounded-md px-2.5 py-1 ${current && !marker ? "bg-surface shadow-sm" : ""}`
+            className={`relative inline-flex min-h-11 items-center transition-colors duration-150 ${current ? "text-foreground" : "text-muted hover:text-foreground"} ${
+              line ? `-mb-px border-b-2 ${size === "md" ? "pb-3" : "pb-2"} ${current && !marker ? "border-primary" : "border-transparent"}` : `rounded-md px-2.5 py-1`
             }`}
           >
             {tab.label}

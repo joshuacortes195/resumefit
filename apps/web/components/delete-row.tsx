@@ -1,31 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
+import { HoldButton } from "@/components/ui";
 
-// a small bin button for one row in a history list. the first press asks, the second one deletes
+// a small bin button for one row in a history list. hold it to delete the row, a quick tap does nothing
 export function DeleteRow({ id, action, what }: { id: string; action: (id: string) => Promise<{ ok: boolean }>; what: string }) {
-  const [asking, setAsking] = useState(false);
+  // true while the delete is running, so the bin can't fire twice
   const [pending, startTransition] = useTransition();
 
-  // the bin on its own until it is pressed
-  if (!asking) {
-    return (
-      <button type="button" onClick={() => setAsking(true)} aria-label={`Delete this ${what}`} className="shrink-0 rounded-md p-2 text-muted transition-colors duration-150 hover:bg-surface hover:text-danger">
-        <Trash2 className="size-4" aria-hidden />
-      </button>
-    );
-  }
-
-  // then a yes and a no, right where the bin was
+  // the bin is a hold button: the hold fills it and the delete runs when it is full
   return (
-    <span className="flex shrink-0 items-center gap-1 text-sm">
-      <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await action(id)))} className="rounded-md px-2 py-1 font-medium text-danger hover:bg-danger/10">
-        {pending ? "Deleting..." : "Delete"}
-      </button>
-      <button type="button" disabled={pending} onClick={() => setAsking(false)} className="rounded-md px-2 py-1 text-muted hover:bg-surface">
-        Keep
-      </button>
-    </span>
+    <HoldButton
+      label={`Hold to delete this ${what}`}
+      disabled={pending}
+      onConfirm={() => startTransition(async () => void (await action(id)))}
+      wrapClassName="shrink-0"
+      className="grid size-11 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface hover:text-danger"
+    >
+      <Trash2 className="size-4" aria-hidden />
+    </HoldButton>
   );
 }

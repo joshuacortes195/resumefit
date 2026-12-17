@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* the interaction kit: press pulse, glide pill, mask reveals, staged focus */
+@import "../components/ui/motion.css";
 
 /* base colors: a dark blueprint night, navy sheets, pale ink for text, and a yellow highlighter. each part of the app adds its own color on top */
 :root {
@@ -72,6 +74,10 @@
   --ink: var(--primary);
   --ink-hover: var(--primary-hover);
   --on-ink: #0b1a33;
+  /* the interaction kit reads these three */
+  --ui-accent: var(--ink);
+  --ui-ink: var(--foreground);
+  --ui-danger: var(--danger);
 }
 
 /* each part of the app wears its own color. the html tag says which part we are in */
@@ -290,6 +296,18 @@ main h1 {
   }
 }
 
+/* frosted glass for small floating controls like the search field. solid surface when blur is not supported */
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .glass {
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    backdrop-filter: blur(12px);
+  }
+}
+
 /* focus ring for keyboard users */
 :focus-visible {
   outline: 2px solid var(--primary);
@@ -399,23 +417,6 @@ main h1 {
   }
 }
 
-/* grey blocks that stand in for loading content, with a slow sweep of light so the page looks busy and not stuck */
-.skeleton {
-  background: linear-gradient(100deg, transparent 30%, rgb(190 214 255 / 0.1) 50%, transparent 70%) color-mix(in srgb, var(--border) 70%, transparent);
-  background-size: 250% 100%;
-  background-repeat: no-repeat;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 140% 0;
-  }
-
-  to {
-    background-position: -40% 0;
-  }
-}
 
 /* the line of light that runs down a resume while it is being scanned */
 .scan-sweep {
@@ -892,8 +893,8 @@ dialog[open]::backdrop {
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .pop-in {
-    animation: pop-in 0.5s var(--ease-settle) both;
+  .pop-stamp {
+    animation: pop-stamp 0.5s var(--ease-settle) both;
   }
   .spin-slow {
     animation: spin 60s linear infinite;
@@ -914,7 +915,7 @@ dialog[open]::backdrop {
   }
 }
 
-@keyframes pop-in {
+@keyframes pop-stamp {
   from {
     opacity: 0;
     scale: 0.5;

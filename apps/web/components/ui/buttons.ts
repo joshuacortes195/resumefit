@@ -2,11 +2,11 @@
 
 // the main action on a page
 export const PRIMARY_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink transition duration-150 ease-out hover:bg-ink-hover active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink transition duration-150 ease-out hover:bg-ink-hover disabled:opacity-50";
 
 // a quieter action next to the main one
 export const SECONDARY_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition duration-150 ease-out hover:bg-primary-soft active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition duration-150 ease-out hover:bg-primary-soft disabled:opacity-50";
 
 // a text only action, like a link inside a sentence
 export const LINK_BUTTON = "font-semibold text-primary underline-offset-2 transition-colors duration-150 hover:text-primary-hover hover:underline";
@@ -25,8 +25,8 @@ export const RAISED = "raised rounded-xl border";
 
 // a white outlined button with yellow words, used on the scan history page
 export const OUTLINE_BUTTON =
-  "outline-btn inline-flex items-center justify-center gap-2 rounded-md border border-white/85 px-4 py-2.5 text-sm font-semibold text-marker transition duration-150 ease-out hover:bg-white/10 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100";
+  "outline-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/85 px-4 py-2.5 text-sm font-semibold text-marker transition duration-150 ease-out hover:bg-white/10 disabled:opacity-50";
 
 // a light tile button with words in the page's own color in its deep tone, like the pink on the cover letter page
 export const GREY_BUTTON =
-  "raised inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold text-primary transition duration-150 ease-out hover:bg-(--grey-hover) active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100";
+  "raised inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold text-primary transition duration-150 ease-out hover:bg-(--grey-hover) disabled:opacity-50";

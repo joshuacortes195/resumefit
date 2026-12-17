@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { Suspense } from "react";
+import { InteractionsBoot } from "@/components/interactions-boot";
 import { NavProgress } from "@/components/nav-progress";
 import { SectionTheme } from "@/components/section-theme";
 import { SECTION_SCRIPT } from "@/lib/sections";
@@ -46,6 +47,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {/* the loading bar across the top while the next page is on its way */}
           <NavProgress />
         </Suspense>
+        {/* turns on the press pulse, toggle squash and magnetic buttons for every page */}
+        <InteractionsBoot />
         {children}
       </body>
     </html>
