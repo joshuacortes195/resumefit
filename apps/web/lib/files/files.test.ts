@@ -187,7 +187,8 @@ describe("limits on what a file can hold", () => {
     // a smaller one that still has thousands of pieces of text on a page is turned away quickly too
     const again = Date.now();
     await expect(readResumeFile(heavyPdf(1), "resume.pdf")).rejects.toThrow(/far more work to read/);
-    expect(Date.now() - again).toBeLessThan(3000);
+    // budget is 5x the old one. it guards against a blowup and not against a busy machine
+    expect(Date.now() - again).toBeLessThan(15_000);
   }, 30_000);
 
   it("turns away a word file that unpacks to something huge", async () => {

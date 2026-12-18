@@ -335,8 +335,8 @@ export function Report({ data, resumes }: { data: ReportData; resumes: ResumeOpt
         </div>
       </div>
 
-      {/* bar that stays at the bottom with what to do next */}
-      <div id="next-steps" className="sticky bottom-0 z-20 -mx-4 mt-8 border-t border-border bg-surface/90 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 print:hidden">
+      {/* bar that stays at the bottom with what to do next. solid so the tab labels never show through it */}
+      <div id="next-steps" className="sticky bottom-0 z-20 -mx-4 mt-8 border-t border-border bg-surface px-4 py-3 md:-mx-8 md:px-8 print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <p className="text-sm">
             <strong>{readOnly ? "This is a sample." : "Ready to improve your match?"}</strong>{" "}

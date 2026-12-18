@@ -378,7 +378,7 @@ describe("reporting a finished run", () => {
     expect(row?.message).toBe("Sent on Greenhouse");
     expect(row?.finishedAt).not.toBeNull();
     const list = await (await dashboardApplyGet(dashboard("/apply", pat.dashboard))).json();
-    expect(list.requests[0]).toMatchObject({ id: run.id, status: "applied", message: "Sent on Greenhouse" });
+    expect(list.requests[0]).toMatchObject({ id: run.id, status: "applied", message: "Sent on Greenhouse", url: run.applyUrl });
   });
 
   it("refuses a report for a run that is not running, is not theirs or is already finished", async () => {

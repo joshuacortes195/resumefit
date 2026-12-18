@@ -19,14 +19,15 @@ export function SignInForm({ inviteOnly, google, error, invite, captcha }: { inv
   const problem = state.error ?? error;
   return (
     <form action={action} className="mt-6 space-y-4">
+      {/* inputs are 44px tall on every screen so they are easy to tap */}
       <label className="block text-sm font-medium">
         Email
-        <input name="email" type="email" autoComplete="email" required className={`${INPUT} mt-1 font-normal`} />
+        <input name="email" type="email" autoComplete="email" required className={`${INPUT} mt-1 min-h-11 font-normal`} />
       </label>
       {inviteOnly && (
         <label className="block text-sm font-medium">
           Invite code <span className="font-normal text-muted">(first time only)</span>
-          <input name="invite" type="text" autoComplete="off" defaultValue={invite} className={`${INPUT} mt-1 font-normal uppercase`} />
+          <input name="invite" type="text" autoComplete="off" defaultValue={invite} className={`${INPUT} mt-1 min-h-11 font-normal uppercase`} />
         </label>
       )}
       {/* the "are you a person" check, only there when it is set up */}
@@ -78,7 +79,7 @@ function CheckEmail({ email, inviteOnly }: { email: string; inviteOnly: boolean 
         <input type="hidden" name="email" value={email} />
         <label className="block text-sm font-medium">
           Code from the email
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,12}" maxLength={12} required className={`${INPUT} mt-1 text-center font-mono text-lg tracking-[0.3em]`} />
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,12}" maxLength={12} required className={`${INPUT} mt-1 min-h-11 text-center font-mono text-lg tracking-[0.3em]`} />
         </label>
         {state.error && (
           <p role="alert" className="text-sm text-danger">

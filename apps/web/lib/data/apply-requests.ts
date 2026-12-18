@@ -36,6 +36,8 @@ export async function listApplyRequests(userId: string, limit = 20) {
   return db
     .select({
       id: schema.applyRequests.id,
+      // the posting link, so josh.hq can match a duplicate by its link
+      url: schema.applyRequests.applyUrl,
       title: schema.applyRequests.title,
       company: schema.applyRequests.company,
       status: schema.applyRequests.status,

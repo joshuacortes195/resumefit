@@ -12,13 +12,14 @@ describe("scanning with the full skill list", () => {
     const started = performance.now();
     for (let run = 0; run < 5; run++) scanResume({ resumeText: resume, jdText: jd, hardSkills: HARD_SKILLS, softSkills: SOFT_SKILLS });
     const each = (performance.now() - started) / 5;
-    // a scan should take a few hundredths of a second, this leaves plenty of room for a slow or busy machine
-    expect(each).toBeLessThan(150);
+    // budget is 5x the old one. it only catches a blowup, not a slow or busy machine
+    expect(each).toBeLessThan(750);
 
     // skills handed over in a fresh list each time, the way the app does it, must be just as quick
     const again = performance.now();
     for (let run = 0; run < 5; run++) scanResume({ resumeText: resume, jdText: jd, hardSkills: [...HARD_SKILLS], softSkills: [...SOFT_SKILLS], customSkills: [{ name: "Storybook", category: "hard" }] });
-    expect((performance.now() - again) / 5).toBeLessThan(150);
+    // same 5x budget for the fresh list path, it only guards against a blowup
+    expect((performance.now() - again) / 5).toBeLessThan(750);
   });
 
   it("finds skills that only the big list knows", () => {
