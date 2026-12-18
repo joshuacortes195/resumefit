@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound } from "lucide-react";
-import { makeDashboardToken, makeEmailToken, removeDashboardToken, removeEmailToken } from "@/app/actions/profile";
+import { makeDashboardToken, makeEmailToken, makeRunnerToken, removeDashboardToken, removeEmailToken, removeRunnerToken } from "@/app/actions/profile";
 import { LocalTime } from "@/components/local-time";
 import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/ui/buttons";
 
@@ -25,6 +25,15 @@ const KINDS = {
     where: "Copy it into your mail script's settings now.",
     make: makeEmailToken,
     remove: removeEmailToken,
+  },
+  runner: {
+    id: "runner",
+    title: "Cloud runner key",
+    about: "A personal key for the cloud runner that sends Auto Apply runs for you, so they go out even with your computer off. It can pick up your queued runs, read your resumes, cover letters and application profile, draft answers to form questions, and report how each run ended, including moving its tracker card to Applied when a send goes through. It cannot open your tracker, job search or anything else. It is separate from the extension's connection.",
+    off: "Turned off. The cloud runner can no longer pick up any runs.",
+    where: "Save it in the apply runner's secrets now.",
+    make: makeRunnerToken,
+    remove: removeRunnerToken,
   },
 } as const;
 

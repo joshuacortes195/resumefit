@@ -29,4 +29,4 @@ export const GET = extRoute(async (_request, user, { params }) => {
   const bytes = stored ?? (resume.builderData ? await builderPdf(built.data, built.settings) : await resumePdf(resume.rawText ?? ""));
   const name = `${resume.name.replace(/[^A-Za-z0-9 ._-]/g, "").trim() || "Resume"}.${type}`;
   return { name, type: type === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64: Buffer.from(bytes).toString("base64") };
-});
+}, { runner: true });

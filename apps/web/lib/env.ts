@@ -34,6 +34,9 @@ const serverSchema = z.object({
   CF_ACCOUNT_ID: z.string().min(1).optional(),
   CF_API_TOKEN: z.string().min(1).optional(),
   CF_MODEL: z.string().min(1).optional(),
+  // a github token that may start the apply runner's workflow, and the repo it lives in (owner/name). both are needed, otherwise the runner waits for its schedule
+  RUNNER_DISPATCH_TOKEN: z.string().min(1).optional(),
+  RUNNER_REPO: z.string().min(1).optional(),
 });
 
 // the values that are safe to ship to the browser

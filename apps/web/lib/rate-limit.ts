@@ -40,6 +40,10 @@ export const RATE_LIMITS = {
   // job emails a mail script sends in, per minute and per day
   email: 60,
   "email-day": 400,
+  // auto apply runs a person may queue from the dashboard, per day on its own count
+  "apply-day": 25,
+  // calls from the cloud runner with its key, claims and reports, per minute
+  runner: 120,
   // wrong or unknown keys sent to the dashboard, email and extension addresses from one connection, per quarter of an hour
   "bad-key": 30,
 } as const;

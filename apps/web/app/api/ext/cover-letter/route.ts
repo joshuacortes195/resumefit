@@ -19,4 +19,4 @@ export const GET = extRoute(async (request, user) => {
   if (!job || !letter?.content.trim()) throw new ExtError("There is no cover letter saved for that job.", 404);
   const bytes = await letterPdf(letter.content);
   return { name: "Cover-Letter.pdf", type: "application/pdf", base64: Buffer.from(bytes).toString("base64") };
-});
+}, { runner: true });

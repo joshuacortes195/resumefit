@@ -1,5 +1,6 @@
 import type { CurrentUser } from "@/lib/auth";
 import { userForToken } from "@/lib/data/extension";
+import { userForRunnerToken } from "@/lib/data/runner-token";
 import { safeErrorText } from "@/lib/log";
 import { SHIPPED_EXTENSION_ID } from "@/lib/extension-client";
 import { BAD_KEY_MESSAGE, countBadKey, RateLimitError, tooManyBadKeys } from "@/lib/rate-limit";
@@ -23,20 +24,25 @@ export function extJson(request: Request, body: unknown, status = 200): Response
   return Response.json(body, { status, headers: corsHeaders(request) });
 }
 
-// works out who the extension is acting for from its connection key
-export async function extUser(request: Request): Promise<CurrentUser | null> {
+// works out who the extension is acting for from its connection key. the cloud runner's key is only taken when a route asks for it,
+// so the runner can read the resumes, answers and cover letters it needs and nothing else. each key only opens its own kind
+export async function extUser(request: Request, runner = false): Promise<CurrentUser | null> {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  return token ? userForToken(token) : null;
+  if (!token) return null;
+  return (await userForToken(token)) ?? (runner ? await userForRunnerToken(token) : null);
 }
 
+// which extension routes take the runner key too. off unless a route turns it on, so only the five the runner needs
+export type ExtRouteOptions = { runner?: boolean };
+
 // wraps an extension endpoint: checks the key, catches errors, adds the headers
-export function extRoute(handler: (request: Request, user: CurrentUser, context: { params: Promise<Record<string, string>> }) => Promise<unknown>) {
+export function extRoute(handler: (request: Request, user: CurrentUser, context: { params: Promise<Record<string, string>> }) => Promise<unknown>, options: ExtRouteOptions = {}) {
   return async (request: Request, context: { params: Promise<Record<string, string>> }): Promise<Response> => {
     try {
       // a connection that has sent too many wrong keys is turned away before any key is looked up, so keys can't be guessed
       if (await tooManyBadKeys(request.headers)) return extJson(request, { error: BAD_KEY_MESSAGE }, 429);
-      const user = await extUser(request);
+      const user = await extUser(request, options.runner === true);
       if (!user) {
         // a key that was sent and didn't work counts against the connection
         if (request.headers.get("authorization")) await countBadKey(request.headers);

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { CurrentUser } from "@/lib/auth";
 import { userForDashboardToken } from "@/lib/data/dashboard-token";
 import { userForEmailToken } from "@/lib/data/email-token";
+import { userForRunnerToken } from "@/lib/data/runner-token";
 import { safeErrorText } from "@/lib/log";
 import { BAD_KEY_MESSAGE, countBadKey, RateLimitError, rateLimit, tooManyBadKeys, type RateBucket } from "@/lib/rate-limit";
 
@@ -62,6 +63,10 @@ export const dashboardRoute = (bucket: RateBucket, handler: (request: Request, u
 // the email intake, behind the rfe_ email key and nothing else
 export const emailRoute = (bucket: RateBucket, handler: (request: Request, user: CurrentUser) => Promise<unknown>) =>
   keyedRoute(userForEmailToken, "Missing or unknown email key.", bucket, handler);
+
+// the cloud runner's routes, behind the rfr_ runner key and nothing else. no cors here either, a browser never calls them
+export const runnerRoute = (bucket: RateBucket, handler: (request: Request, user: CurrentUser) => Promise<unknown>) =>
+  keyedRoute(userForRunnerToken, "Missing or unknown runner key.", bucket, handler);
 
 // how far back "since" may reach
 const SINCE_DAYS = 90;

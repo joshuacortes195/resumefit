@@ -10,6 +10,7 @@ import { aiStatus } from "@/lib/ai/status";
 import { getCurrentUser } from "@/lib/auth";
 import { dashboardTokenStatus } from "@/lib/data/dashboard-token";
 import { emailTokenStatus } from "@/lib/data/email-token";
+import { runnerTokenStatus } from "@/lib/data/runner-token";
 
 export const metadata = { title: "Settings" };
 
@@ -66,14 +67,15 @@ async function AiSection() {
   return <AiSettings status={await aiStatus(user.id)} />;
 }
 
-// the personal keys: the one a dashboard reads the job hunt with, and the one a mail script sends job emails in with
+// the personal keys: the one a dashboard reads the job hunt with, the one a mail script sends job emails in with, and the cloud runner's
 async function DashboardSection() {
   const user = await getCurrentUser();
-  const [dashboard, email] = await Promise.all([dashboardTokenStatus(user.id), emailTokenStatus(user.id)]);
+  const [dashboard, email, runner] = await Promise.all([dashboardTokenStatus(user.id), emailTokenStatus(user.id), runnerTokenStatus(user.id)]);
   return (
     <>
       <DashboardToken kind="dashboard" active={dashboard.active} lastUsed={dashboard.lastUsedAt?.toISOString() ?? null} expires={dashboard.expiresAt?.toISOString() ?? null} />
       <DashboardToken kind="email" active={email.active} lastUsed={email.lastUsedAt?.toISOString() ?? null} expires={email.expiresAt?.toISOString() ?? null} />
+      <DashboardToken kind="runner" active={runner.active} lastUsed={runner.lastUsedAt?.toISOString() ?? null} expires={runner.expiresAt?.toISOString() ?? null} />
     </>
   );
 }

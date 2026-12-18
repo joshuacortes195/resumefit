@@ -184,6 +184,9 @@ async function seedEverything(email: string) {
   await db.insert(schema.interviewSessions).values({ userId: id, jobId: job.id });
   await db.insert(schema.aiUsage).values({ userId: id, feature: "cover-letter", provider: "groq", model: "test" });
   await db.insert(schema.userAiKeys).values({ userId: id, provider: "gemini", encryptedKey: "sealed" });
+  // the cloud runner's key and a queued auto apply run, so deleting an account is checked against them too
+  await db.insert(schema.runnerTokens).values({ userId: id, tokenHash: `hash-${id}`, expiresAt: new Date(Date.now() + 86_400_000) });
+  await db.insert(schema.applyRequests).values({ userId: id, jobId: job.id, applyUrl: "https://boards.greenhouse.io/acme/jobs/1", resumeId: resume.id, title: "Data Analyst", company: "Acme" });
   return { id, job, email };
 }
 

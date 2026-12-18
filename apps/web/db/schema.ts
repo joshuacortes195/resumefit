@@ -408,3 +408,38 @@ export const appSettings = pgTable("app_settings", {
   value: jsonb("value").notNull(),
   updatedAt,
 });
+
+// the key the cloud runner uses to pick up and report auto apply runs, only its hash is kept. one per person.
+// it is separate from the extension's key, so making one never disconnects the other
+export const runnerTokens = pgTable("runner_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: ownerId().unique(),
+  tokenHash: text("token_hash").notNull().unique(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt,
+});
+
+// one auto apply run queued from the dashboard, waiting for the cloud runner to pick it up
+export const applyRequests = pgTable(
+  "apply_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerId(),
+    // the tracker card the posting is on, kept even when the card is later deleted
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    applyUrl: text("apply_url").notNull(),
+    resumeId: uuid("resume_id").references(() => resumes.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    company: text("company"),
+    // queued, running, applied, needs_review, failed or canceled
+    status: text("status").notNull().default("queued"),
+    message: text("message"),
+    // how many times a runner has claimed it
+    attempts: integer("attempts").notNull().default(0),
+    createdAt,
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [index("apply_requests_user_created_idx").on(table.userId, table.createdAt), index("apply_requests_status_created_idx").on(table.status, table.createdAt)],
+);

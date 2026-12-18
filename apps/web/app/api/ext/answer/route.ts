@@ -59,4 +59,4 @@ export const POST = extRoute(async (request, user) => {
     if (error instanceof AiBusyError || error instanceof AiLimitError || error instanceof AiUnavailableError) throw new ExtError(error.message, 503);
     throw error;
   }
-});
+}, { runner: true });

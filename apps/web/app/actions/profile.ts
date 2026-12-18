@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createExtensionToken, revokeExtensionTokens } from "@/lib/data/extension";
 import { createDashboardToken, revokeDashboardToken } from "@/lib/data/dashboard-token";
 import { createEmailToken, revokeEmailToken } from "@/lib/data/email-token";
+import { createRunnerToken, revokeRunnerToken } from "@/lib/data/runner-token";
 import { NoSecretError, saveProfile } from "@/lib/data/profile";
 import { profileSchema, type ProfileInput } from "@/lib/profile";
 
@@ -77,6 +78,22 @@ export async function makeEmailToken(): Promise<{ ok: true; token: string }> {
 export async function removeEmailToken(): Promise<ActionResult> {
   const user = await getCurrentUser();
   await revokeEmailToken(user.id);
+  revalidatePath("/settings");
+  return { ok: true };
+}
+
+// makes the key the cloud runner signs in with, shown once. it replaces any older one
+export async function makeRunnerToken(): Promise<{ ok: true; token: string }> {
+  const user = await getCurrentUser();
+  const token = await createRunnerToken(user.id);
+  revalidatePath("/settings");
+  return { ok: true, token };
+}
+
+// turns the runner key off, the cloud runner stops getting answers straight away
+export async function removeRunnerToken(): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  await revokeRunnerToken(user.id);
   revalidatePath("/settings");
   return { ok: true };
 }

@@ -21,7 +21,8 @@ export type RunHooks = {
 export const FORM_WAIT_SECONDS = 8;
 
 // how a run ended. reason is why it was left for the person, null when it was sent
-export type RunOutcome = { sent: boolean; reason: string | null; filled: number; needs: number };
+// trackerMissed is set when the form was sent but the applied report never reached the tracker, so the person should check it
+export type RunOutcome = { sent: boolean; reason: string | null; filled: number; needs: number; trackerMissed?: boolean };
 
 // the answers as the web app keeps them, so the person can look back at what went out
 const answersOf = (fields: FieldReport[]) =>
@@ -75,6 +76,9 @@ export async function runApplication(account: Account, job: RunJob, hooks: RunHo
     if (send.problems?.length) await hooks.report({ ...filledIn, status: "needs_review", stuck: null, waiting: send.problems.map((label) => ({ label: label.slice(0, 300), written: true })) }).catch(() => undefined);
     return { sent: false, reason: send.reason ?? "The form was not sent.", filled, needs };
   }
-  await hooks.report({ ...filledIn, status: "applied", fieldsNeedingAttention: 0, sentBy: "auto", waiting: [], stuck: null }).catch(() => undefined);
-  return { sent: true, reason: null, filled, needs };
+  // the form is sent already, so a failed report is tried once more before the person is told to check the tracker
+  const applied: ApplicationReport = { ...filledIn, status: "applied", fieldsNeedingAttention: 0, sentBy: "auto", waiting: [], stuck: null };
+  let reported = await hooks.report(applied).then(() => true, () => false);
+  if (!reported) reported = await hooks.report(applied).then(() => true, () => false);
+  return { sent: true, reason: null, filled, needs, trackerMissed: !reported };
 }

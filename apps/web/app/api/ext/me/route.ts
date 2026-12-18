@@ -28,4 +28,4 @@ export const GET = extRoute(async (_request, user) => {
   // how many more it may send today, nothing when the person presses Submit themselves
   const sendsLeft = profile.autoSend === "off" ? 0 : Math.max(0, profile.dailySendCap - (await autoSentLastDay(user.id)));
   return { ...account, sendsLeft, profile: answers, profileReady: profileReady(profile), current: { title: latest?.title ?? null, company: latest?.company ?? null } };
-});
+}, { runner: true });

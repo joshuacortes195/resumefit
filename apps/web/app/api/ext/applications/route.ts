@@ -57,4 +57,4 @@ export const POST = extRoute(async (request, user) => {
   // the card remembers when it was sent and which resume went with it
   if (job && applied) await updateJob(user.id, job.id, { status: "applied", dateApplied: job.dateApplied ?? day, ...(resume ? { resumeId: resume.id } : {}) });
   return { id };
-});
+}, { runner: true });
