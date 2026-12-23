@@ -32,7 +32,7 @@ This project includes information from the [O*NET 30.0 Database](https://www.one
 
 `/scan` runs the same engine in the browser. The page starts a worker (`apps/web/lib/guest/scan.worker.ts`) that loads the scorer, plus the PDF or DOCX reader when there is a file, switches off its own network access, and only then opens the resume. The checks on the input, the file readers and the report are the ones the signed in scan uses, and tests compare the two reports for pasted text, PDFs and Word files.
 
-- **What leaves the browser**: nothing. `e2e/guest-scan.spec.ts` watches every request during a scan, lets only the app's own script files through, and fails on anything else.
+- **What leaves the browser**: nothing. `e2e/x-guest-scan.spec.ts` watches every request during a scan, lets only the app's own script files through, and fails on anything else.
 - **Limits**: the same as an upload: 4 MB, 15 PDF pages, 60,000 characters each for the resume and the job description, and the same caps on what a DOCX can unpack to. Reading and scoring each get 10 seconds before the worker is stopped, so a file built to hang never freezes the page. A browser gives no way to cap the worker's memory, which the server does for PDFs.
 - **Refreshing**: the last scan is kept in that tab's session storage, as text, and scored again when the page opens. Clear removes it, and so does closing the tab.
 - **Same score, one exception**: a signed in scan can also ask a model to read the job description, and uses the skills a person added to their own list. A guest scan has neither, so a signed in score can differ when those add a skill.

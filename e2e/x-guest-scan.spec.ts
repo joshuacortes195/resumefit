@@ -4,6 +4,8 @@ import { heavyPdf, plainDocx, singleColumnPdf } from "../apps/web/lib/files/fixt
 import { SAMPLE_JD, SAMPLE_RESUME } from "../apps/web/lib/sample-scan";
 import { expect, test } from "./fixtures";
 
+// this file runs after the tests that count saved scans and resumes, since comparing with a signed in scan saves a few of its own
+
 const PDF = "application/pdf";
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
