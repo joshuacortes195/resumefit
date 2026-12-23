@@ -84,6 +84,17 @@ type ZipStream = {
   resume(): ZipStream;
 };
 
+// glues the unpacked pieces together and reads them as text. a mark at the very start is kept, the way the server always read it
+function joinText(chunks: Uint8Array[]): string {
+  const whole = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
+  let at = 0;
+  for (const chunk of chunks) {
+    whole.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(whole);
+}
+
 // reads the text and layout details out of a word document
 export async function readDocx(bytes: Uint8Array, fileName: string | null): Promise<ExtractedFile> {
   let zip: JSZip;
@@ -118,7 +129,7 @@ export async function readDocx(bytes: Uint8Array, fileName: string | null): Prom
         .on("end", () => resolve())
         .resume();
     });
-    const xml = Buffer.concat(chunks).toString("utf8");
+    const xml = joinText(chunks);
     // word never writes its own entity definitions. a file that has them is trying to make a few bytes expand into millions
     if (/<!(DOCTYPE|ENTITY)/i.test(xml)) throw new FileError("This does not look like a Word document. Save it as .docx and try again.");
     // millions of empty tags fit in very little space and take a lot of memory to read, so they are counted first

@@ -1,9 +1,11 @@
-import { z } from "zod";
 import type { LayoutMeta } from "@resumefit/scoring";
 import { DAILY_RESUME_LIMIT, getResume, resumesToday, saveResume } from "@/lib/data/resumes";
-import { FileError, MAX_FILE_BYTES, MAX_RESUME_CHARS, readResumeFile, uploadBytes } from "@/lib/files";
-import { safeErrorText, withoutNulls } from "@/lib/log";
+import { FileError, MAX_FILE_BYTES, readResumeFile, uploadBytes } from "@/lib/files";
+import { safeErrorText } from "@/lib/log";
 import { rateLimit, RateLimitError } from "@/lib/rate-limit";
+import { resumeTextSchema, tidyField } from "@/lib/scan-input";
+
+export { webUrl } from "@/lib/scan-input";
 
 // a problem with what was sent that we can explain to the user
 export class RequestError extends Error {
@@ -33,16 +35,11 @@ export async function readForm(request: Request): Promise<FormData> {
 
 // a form field as trimmed text, empty fields come back as undefined
 export function field(form: FormData, name: string): string | undefined {
-  const raw = form.get(name);
-  // a paste can carry a character the database refuses to store
-  const value = typeof raw === "string" ? withoutNulls(raw).trim() : "";
-  return value || undefined;
+  return tidyField(form.get(name));
 }
 
 // the longest name a resume can be saved under
 const MAX_NAME = 200;
-
-const resumeTextSchema = z.string().min(50, "That resume looks too short. Paste the full text.").max(MAX_RESUME_CHARS, "That resume is too long to scan.");
 
 // what to call a pasted resume. the job it was pasted for tells them apart later, a list of "Pasted resume" with only a date does not
 export function pastedName(jobTitle?: string, company?: string, today = new Date()): string {
@@ -97,17 +94,3 @@ export function errorResponse(error: unknown): Response {
   console.error(safeErrorText(error, "request failed"));
   return Response.json({ error: "Something went wrong on our side. Try again in a moment." }, { status: 500 });
 }
-
-// a web address that starts with http or https. anything else, like a javascript: link, is turned away
-export const webUrl = (message = "That link does not look right. Paste the full address, starting with https://") =>
-  z
-    .string()
-    .trim()
-    .max(2000)
-    .refine((value) => {
-      try {
-        return ["http:", "https:"].includes(new URL(value).protocol);
-      } catch {
-        return false;
-      }
-    }, message);

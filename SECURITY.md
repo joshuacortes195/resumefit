@@ -35,6 +35,7 @@ I will confirm the report within a few days, keep you updated while it is fixed 
 - No user content is ever rendered as raw HTML, and links that come from job sites or users are only kept when they are plain `http`/`https` addresses.
 
 **Uploads and outside requests**
+- The scan without an account (`/scan`) sends nothing. The file is read and scored in a browser worker that switches off its own network access first, with the same file limits, and a browser test watches every request during a scan.
 - Uploaded files are identified by their own bytes, not their name, capped at 4 MB, and only PDF and DOCX are read. PDFs have a page limit and a time limit, and DOCX files are checked for zip bombs (entry count, unpacked size and XML size) before they are read.
 - Importing a job from a link only fetches public `https` pages. Every redirect hop is checked again, and private, local and reserved addresses are refused at the moment of connecting, not only when the link is first checked. Responses are capped in size and time.
 - Expensive and AI routes are rate limited per user, with daily caps on AI features, a daily cap per person across all of them and one shared daily cap across everyone. Every request to a model has a ceiling on how long its reply can be.

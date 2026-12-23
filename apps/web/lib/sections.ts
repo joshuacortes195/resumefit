@@ -2,6 +2,8 @@
 export const SECTIONS = [
   { key: "dashboard", prefix: "/dashboard" },
   { key: "scans", prefix: "/scans" },
+  // the guest scan is the same page without an account
+  { key: "scans", prefix: "/scan" },
   { key: "optimize", prefix: "/optimize" },
   { key: "letter", prefix: "/cover-letter" },
   { key: "linkedin", prefix: "/linkedin" },

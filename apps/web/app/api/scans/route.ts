@@ -1,18 +1,10 @@
-import { z } from "zod";
 import { jdHints } from "@/lib/ai/jd";
 import { getCurrentUser } from "@/lib/auth";
 import { getJob, updateJob } from "@/lib/data/jobs";
 import { createScan, DAILY_SCAN_LIMIT, getScan, scansToday } from "@/lib/data/scans";
 import { rateLimit } from "@/lib/rate-limit";
-import { errorResponse, field, readForm, RequestError, resolveResume, webUrl } from "@/lib/scan-request";
-
-// the job side of a new scan
-const jobSchema = z.object({
-  jdText: z.string({ error: "Paste the job description first." }).min(50, "Paste the full job description, this one looks too short.").max(60_000, "That job description is too long to scan."),
-  jobTitle: z.string().max(200).optional(),
-  company: z.string().max(200).optional(),
-  jobUrl: webUrl("That job link does not look right. Paste the full address, starting with https://").optional(),
-});
+import { jobSchema } from "@/lib/scan-input";
+import { errorResponse, field, readForm, RequestError, resolveResume } from "@/lib/scan-request";
 
 // reading a file is the heaviest thing the app does, so the host stops a request that is still going after this many seconds
 export const maxDuration = 30;

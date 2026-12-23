@@ -18,6 +18,13 @@ export default function PrivacyPage() {
         delete everything from Settings at any time.
       </p>
 
+      {/* the scan that needs no account */}
+      <p>
+        The scan at <Link href="/scan" className="font-medium text-primary hover:underline">/scan</Link> works without an account and runs entirely in your browser. The resume and job description you
+        use there are not sent to us or to anyone else. Your browser keeps a copy in that tab so a refresh does not lose it, until you press Clear or close the tab. The rest of this policy is about
+        accounts.
+      </p>
+
       {/* everything that gets stored or seen */}
       <section>
         <h2>1. What we collect</h2>
@@ -83,7 +90,7 @@ export default function PrivacyPage() {
           unusual way, so leave out anything you would not want an AI provider to see.
         </p>
         <p className="mt-2">
-          Running a scan sends only the job description (with emails and phone numbers in it hidden first) for a better read of the skills it asks for. The match score itself is worked out by code
+          Running a scan in an account sends only the job description (with emails and phone numbers in it hidden first) for a better read of the skills it asks for. The match score itself is worked out by code
           inside the app. Exports never use AI. If you send job emails in with an email key and the plain rules cannot tell what one means, the sender&apos;s site, the subject and the
           first 1,500 characters of it, with emails, phone numbers and links hidden first, are sent to a provider to sort it.
         </p>

@@ -20,7 +20,7 @@ describe("the terms and privacy pages", () => {
       expect(page).toContain(String(MINIMUM_AGE));
       expect(page).toContain(CONTACT_EMAIL);
     }
-    expect(LEGAL_UPDATED).toBe("December 4, 2026");
+    expect(LEGAL_UPDATED).toBe("December 23, 2026");
     // the placeholder is not mistaken for a real address
     expect(CONTACT_IS_EMAIL).toBe(CONTACT_EMAIL.includes("@") && !CONTACT_EMAIL.includes("["));
   });
@@ -58,6 +58,13 @@ describe("the terms and privacy pages", () => {
     expect(resumes).toContain("await forgetResumeInScans(userId, id);");
     expect(privacy).toContain("your saved answers to application questions and the answers used on each application are encrypted before they are stored");
     expect(privacy).toContain("takes its text and the details read from it out of the scans you ran with it");
+  });
+
+  // the guest scan promises that nothing leaves the browser, and the policy has to say the same
+  it("say the scan without an account stays in the browser", () => {
+    expect(privacy).toContain("runs entirely in your browser");
+    expect(privacy).toContain("are not sent to us or to anyone else");
+    expect(privacy).toContain("until you press Clear or close the tab");
   });
 
   it("never use long dashes", () => {

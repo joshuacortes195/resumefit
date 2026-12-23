@@ -93,7 +93,7 @@ export function Landing({ inviteOnly }: { inviteOnly: boolean }) {
               everything that is off.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/sign-in" className={BUTTON_HOT} data-press data-magnetic>
+              <Link href="/scan" className={BUTTON_HOT} data-press data-magnetic>
                 Scan my resume
               </Link>
               <Link href="/scans/sample" className={BUTTON_LINE} data-press>
@@ -101,7 +101,7 @@ export function Landing({ inviteOnly }: { inviteOnly: boolean }) {
               </Link>
             </div>
             <p className="mt-4 text-sm text-[var(--bp-muted)]">
-              Same resume and job, same answer every time. The sample opens without an account.{inviteOnly ? " Signing in needs an invite code for now." : ""}
+              No account needed, and your resume never leaves your browser.{inviteOnly ? " Saving scans and tracking jobs need an invite for now." : ""}
             </p>
           </div>
           <HeroDrawing />
@@ -197,13 +197,16 @@ export function Landing({ inviteOnly }: { inviteOnly: boolean }) {
               <h2 className="text-4xl font-extrabold leading-tight sm:text-5xl">
                 Try it on <span className="text-[var(--bp-hot)]">your own resume.</span>
               </h2>
-              <p className="mt-4 text-[var(--bp-muted)]">Start with the sample if you want to look around first. It is free, with no paywalls or credits.</p>
+              <p className="mt-4 text-[var(--bp-muted)]">It runs in your browser, so there is nothing to sign up for. Start with the sample if you want to look around first.</p>
             </div>
             <div className="flex flex-wrap gap-3">
+              <Link href="/scan" className={BUTTON_HOT} data-press>
+                Scan my resume
+              </Link>
               <Link href="/scans/sample" className={BUTTON_LINE} data-press>
                 See a sample scan
               </Link>
-              <Link href="/sign-in" className={BUTTON_HOT} data-press>
+              <Link href="/sign-in" className={BUTTON_LINE} data-press>
                 Sign in
               </Link>
             </div>

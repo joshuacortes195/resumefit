@@ -55,6 +55,7 @@ export default function SignInPage({ searchParams }: { searchParams: Promise<{ e
           <p className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-[var(--bp-muted)] [&_a:hover]:text-[var(--bp-text)]">
             {/* for people who landed here without knowing what the app is */}
             <Link href="/">What is ResumeFit?</Link>
+            <Link href="/scan">Scan without an account</Link>
             <Link href="/scans/sample">Sample scan</Link>
             <Link href="/privacy">Privacy Policy</Link>
             <Link href="/terms">Terms of Service</Link>

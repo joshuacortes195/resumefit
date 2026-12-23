@@ -92,10 +92,10 @@ describe("which addresses are open without signing in", () => {
   };
 
   it("lets the public pages and the keyed apis through", async () => {
-    for (const path of ["/sign-in", "/privacy", "/terms", "/scans/sample", "/robots.txt", "/auth/callback", "/api/ext/me", "/api/dashboard/tracker", "/api/email/ingest", "/api/health", "/api/cron/feed"]) expect(await open(path), path).toBe(true);
+    for (const path of ["/sign-in", "/privacy", "/terms", "/scan", "/scans/sample", "/robots.txt", "/auth/callback", "/api/ext/me", "/api/dashboard/tracker", "/api/email/ingest", "/api/health", "/api/cron/feed"]) expect(await open(path), path).toBe(true);
   });
 
   it("sends look alikes to sign in", async () => {
-    for (const path of ["/sign-in-x", "/sign-inx", "/scans/sample-x", "/scans/sample/x", "/privacy-x", "/terms2", "/authx", "/api/healthz", "/api/cron/feed-x", "/api/extx", "/api/dashboardx/tracker"]) expect(await open(path), path).toBe(false);
+    for (const path of ["/sign-in-x", "/sign-inx", "/scan-x", "/scan/x", "/scans", "/scans/sample-x", "/scans/sample/x", "/privacy-x", "/terms2", "/authx", "/api/healthz", "/api/cron/feed-x", "/api/extx", "/api/dashboardx/tracker"]) expect(await open(path), path).toBe(false);
   });
 });

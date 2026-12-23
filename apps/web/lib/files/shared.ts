@@ -1,4 +1,5 @@
 import type { LayoutMeta } from "@resumefit/scoring";
+import { withoutNulls } from "@/lib/log";
 
 // what we get out of an uploaded resume
 export type ExtractedFile = {
@@ -12,6 +13,33 @@ export class FileError extends Error {}
 // biggest upload we accept. the host turns away any request over 4.5 MB before the app sees it,
 // so the limit sits under that and people get our own message
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
+
+// what people are told when a file is turned away
+export const TOO_LARGE = "That file is over 4 MB. Resumes are usually much smaller, try exporting it again.";
+export const DAMAGED = "We could not read this file. It may be damaged. Save a fresh copy as PDF or DOCX and upload it again.";
+export const TOO_HEAVY = "This PDF takes far more work to read than a resume should. Export a fresh copy from Word or Google Docs and upload that.";
+
+// how long a pdf gets to be read before it is given up on. a real resume takes well under a second
+export const SIDE_THREAD_MS = 10_000;
+
+// works out the real file type from its first bytes, not from its name
+export function sniffFileType(bytes: Uint8Array): "pdf" | "docx" | null {
+  const start = String.fromCharCode(...bytes.slice(0, 5));
+  if (start === "%PDF-") return "pdf";
+  // docx files are zip archives, which start with PK
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) return "docx";
+  return null;
+}
+
+// checks an upload before anything opens it, and says which reader it needs.
+// the type comes from the file's own bytes. its name and what the browser called it are never trusted
+export function checkFile(bytes: Uint8Array): "pdf" | "docx" {
+  if (bytes.byteLength === 0) throw new FileError("That file is empty.");
+  if (bytes.byteLength > MAX_FILE_BYTES) throw new FileError(TOO_LARGE);
+  const type = sniffFileType(bytes);
+  if (!type) throw new FileError("We can only read PDF and DOCX files. Old .doc files need to be saved as .docx first.");
+  return type;
+}
 
 // true for colors too pale to read on a white page, takes "#rrggbb", "rrggbb" or "rgb(r,g,b)"
 export function isLightColor(color: string): boolean {
@@ -85,4 +113,10 @@ export function splitLabelledLists(text: string): string {
       return own ? own + line.slice(own.length).replace(LABEL_INSIDE, "\n$1") : line;
     })
     .join("\n");
+}
+
+// the text of a file, ready to score. a file can carry a character the database refuses to store,
+// a pdf can run two rows of the skills section together, and an absurdly long file is cut to the length a pasted resume can be
+export function tidyFileText(text: string): string {
+  return splitLabelledLists(withoutNulls(text)).slice(0, MAX_RESUME_CHARS);
 }

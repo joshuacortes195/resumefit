@@ -14,11 +14,11 @@ test("nothing that depends on who is signed in can be kept by a shared cache", a
     expect(response.headers()["x-robots-tag"] ?? "", path).toContain("noindex");
   }
   // the pages meant to be found carry no such mark
-  for (const path of ["/sign-in", "/privacy", "/terms", "/scans/sample"]) expect((await request.get(path)).headers()["x-robots-tag"], path).toBeUndefined();
+  for (const path of ["/sign-in", "/privacy", "/terms", "/scan", "/scans/sample"]) expect((await request.get(path)).headers()["x-robots-tag"], path).toBeUndefined();
 });
 
 // pages that load the most script: the board, the report, the builder and the forms
-const PAGES = ["/sign-in", "/dashboard", "/tracker", "/scans", "/scans/new", "/scans/sample", "/resumes", "/jobs", "/builder", "/optimize", "/cover-letter", "/linkedin", "/interview", "/extension", "/settings", "/help", "/privacy"];
+const PAGES = ["/sign-in", "/dashboard", "/tracker", "/scans", "/scan", "/scans/new", "/scans/sample", "/resumes", "/jobs", "/builder", "/optimize", "/cover-letter", "/linkedin", "/interview", "/extension", "/settings", "/help", "/privacy"];
 
 test("scripts only run with this request's code, and no page trips the content policy", async ({ page, request }) => {
   // the policy names a code, never lets inline script through, and the code is new every time

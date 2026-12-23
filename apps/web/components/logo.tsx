@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 // app logo, the mark is a little resume page with one line highlighted. its lines take the background color so the mark reads on dark pages and on light paper
-export function Logo({ showName = true }: { showName?: boolean }) {
+export function Logo({ showName = true, href = "/dashboard" }: { showName?: boolean; href?: string }) {
   return (
-    <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-tight">
+    <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight">
       <svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden>
         {/* the page */}
         <rect x="5" y="2" width="22" height="28" rx="5" fill="var(--logo-page, var(--c-dashboard))" />

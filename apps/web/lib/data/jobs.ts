@@ -2,7 +2,10 @@ import { and, asc, count, desc, eq, gt, gte, inArray, max } from "drizzle-orm";
 import type { StatJob } from "@/lib/stats";
 import type { JobStatus } from "@resumefit/shared";
 import { getDb, schema } from "@/db";
+import { tidyCompany } from "@/lib/company";
 import { isUuid } from "@/lib/ids";
+
+export { tidyCompany } from "@/lib/company";
 
 export type JobRow = typeof schema.jobs.$inferSelect;
 
@@ -18,24 +21,6 @@ export type NewJob = {
   status?: JobStatus;
   resumeId?: string | null;
 };
-
-// career pages run on workday put the employer's internal entity number in front of its name, like "100 Intel Corporation".
-// that number is dropped, but only for workday links, since "100 Thieves" and "84 Lumber" are real names
-export function tidyCompany(company: string | null | undefined, url: string | null | undefined): string | null {
-  const name = company?.trim();
-  if (!name) return null;
-  const workday = /(^|\.)(myworkdayjobs|myworkdaysite|workday)\.com$/i.test(hostOf(url));
-  return workday ? name.replace(/^\d{1,5}\s+(?=[A-Za-z])/, "") : name;
-}
-
-// the site a link points at, empty when it is not a link
-function hostOf(url: string | null | undefined): string {
-  try {
-    return new URL(url ?? "").hostname;
-  } catch {
-    return "";
-  }
-}
 
 // adds a job to the bottom of its column on the tracker
 export async function createJob(userId: string, job: NewJob): Promise<JobRow> {

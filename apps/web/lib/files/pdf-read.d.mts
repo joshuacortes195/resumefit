@@ -1,4 +1,4 @@
-// the types for pdf-pages.mjs, which is kept as plain javascript so a side thread can run it as it is
+// the types for pdf-read.mjs, which is kept as plain javascript so a side thread can run it as it is
 
 // one piece of text on a page with where it sits
 export type PdfTextItem = { str: string; width: number; height: number; transform: number[]; fontName: string };

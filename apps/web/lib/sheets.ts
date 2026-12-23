@@ -36,6 +36,7 @@ export type Sheet = {
 export const SHEETS: Sheet[] = [
   { prefix: "/scans/new", no: "10.1", spec: "New scan / resume against job", tip: "paste the whole posting", drawing: "newscan", section: "scans" },
   { prefix: "/scans/sample", no: "10.S", spec: "Sample scan / made up data", tip: "no account needed", drawing: "scan", section: "scans" },
+  { prefix: "/scan", no: "10.G", spec: "Guest scan / stays in your browser", tip: "no account needed", drawing: "newscan", section: "scans" },
   { prefix: "/settings/application", no: "14.1", spec: "Application profile / filled once", tip: "used by Auto Apply", drawing: "profile" },
   { prefix: "/dashboard", no: "01", spec: "Overview / scans and board", tip: "scan, then save the job", drawing: "dashboard", section: "dashboard" },
   { prefix: "/scans", no: "10", spec: "Scan history / every inspection", tip: "same input, same score", drawing: "scan", section: "scans" },
