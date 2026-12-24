@@ -583,8 +583,8 @@ dialog[open]::backdrop {
   }
 }
 
-/* the landing page's entrance, only while html says data-entrance="on". the real drawing starts big in the middle of a drafting table,
-   gets drawn there in one line, then slides into its place while the words come in. lib/entrance.ts starts and stops it */
+/* the landing page's entrance, only while html says data-entrance="on". the words are there from the start. the real drawing
+   gets made in one line on a tilted drafting table, beside them or on a phone under them, then settles into its place. lib/entrance.ts starts and stops it */
 .draw-grid,
 .pen {
   display: none;
@@ -632,7 +632,7 @@ html[data-entrance="on"] {
 
   /* the sheet on the table, then home. --sheet-from is measured by the script */
   [data-sheet] {
-    z-index: 1;
+    z-index: -1;
     pointer-events: none;
     animation: sheet-home 2150ms both;
   }
@@ -697,25 +697,6 @@ html[data-entrance="on"] {
   .float:nth-of-type(3n) {
     animation-delay: -3s, 1870ms;
   }
-
-  /* the words come in as the sheet leaves the middle */
-  .blueprint > header,
-  [data-hero] .stagger > *,
-  [data-hero] ~ section {
-    animation: rise 480ms 1500ms var(--ease-settle) both;
-  }
-  [data-hero] .stagger > :nth-child(2) {
-    animation-delay: 1540ms;
-  }
-  [data-hero] .stagger > :nth-child(3) {
-    animation-delay: 1600ms;
-  }
-  [data-hero] .stagger > :nth-child(4) {
-    animation-delay: 1660ms;
-  }
-  [data-hero] .stagger > :nth-child(5) {
-    animation-delay: 1700ms;
-  }
 }
 
 /* for the one frame before the script has measured it, so it never shows in the wrong spot */
@@ -723,8 +704,9 @@ html[data-entrance="on"]:not([style*="--sheet-from"]) [data-sheet] {
   visibility: hidden;
 }
 
-/* once it's drawn it stays drawn */
-html[data-entrance="done"] [data-hero] :is(.trace, .stagger > *) {
+/* the words don't fade in on this visit, they're readable from the very first frame. and once the drawing is made it stays made */
+html[data-entrance] [data-hero] .stagger > *,
+html[data-entrance="done"] [data-hero] .trace {
   animation: none;
 }
 
@@ -795,14 +777,14 @@ html[data-entrance="done"] [data-hero] :is(.trace, .stagger > *) {
   }
 }
 
-/* a slow drift while the pen works, then the table tips up flat and the sheet slides home */
+/* a slow drift while the pen works, then the table tips up flat and the sheet slides home. --sheet-tilt is how flat the table lies, flatter on a phone so it fits under the words */
 @keyframes sheet-home {
   0% {
-    transform: var(--sheet-from, none) perspective(1100px) rotateX(38deg) rotateZ(-7deg);
+    transform: var(--sheet-from, none) perspective(1100px) rotateX(var(--sheet-tilt, 38deg)) rotateZ(-7deg);
     animation-timing-function: ease-out;
   }
   58% {
-    transform: var(--sheet-from, none) perspective(1100px) rotateX(20deg) rotateZ(-3deg);
+    transform: var(--sheet-from, none) perspective(1100px) rotateX(calc(var(--sheet-tilt, 38deg) - 14deg)) rotateZ(-3deg);
     animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1);
   }
   97%,

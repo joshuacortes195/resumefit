@@ -56,10 +56,10 @@ describe("the landing page entrance", () => {
 
   it("takes itself away at the time limit and leaves nothing running", () => {
     open("/");
-    expect(html.style.getPropertyValue("--sheet-from")).toContain("translate(");
+    expect(html.style.getPropertyValue("--sheet-from")).toContain("translate");
     vi.advanceTimersByTime(ENTRANCE_MS);
     expect(state()).toBe("done");
-    expect(html.style.getPropertyValue("--sheet-from")).toBe("");
+    expect(html.style.length).toBe(0);
     expect(listening).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
   });
