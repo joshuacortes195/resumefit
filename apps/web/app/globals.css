@@ -583,6 +583,234 @@ dialog[open]::backdrop {
   }
 }
 
+/* the landing page's entrance, only while html says data-entrance="on". the real drawing starts big in the middle of a drafting table,
+   gets drawn there in one line, then slides into its place while the words come in. lib/entrance.ts starts and stops it */
+.draw-grid,
+.pen {
+  display: none;
+}
+
+html[data-entrance="on"] {
+  /* how long the pen takes and when it starts */
+  --pen: 1000ms;
+  --pen-at: 100ms;
+
+  .blueprint-grid {
+    isolation: isolate;
+    background-image: none;
+  }
+  /* four sets of lines on top of each other: big ones run out from the top left, the fine ones come back the other way */
+  .draw-grid {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .draw-grid i {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--bp-faint) 1px, transparent 1px) 0 0 / 100px 100px;
+    transform-origin: 0 0;
+    animation: grid-down 700ms cubic-bezier(0.3, 0, 0.1, 1) both;
+  }
+  .draw-grid i:nth-child(2) {
+    background-image: linear-gradient(var(--bp-faint) 1px, transparent 1px);
+    animation-name: grid-across;
+  }
+  .draw-grid i:nth-child(3) {
+    background: linear-gradient(90deg, rgb(226 238 255 / 0.05) 1px, transparent 1px) 0 0 / 20px 20px;
+    transform-origin: 0 100%;
+    animation-delay: 250ms;
+  }
+  .draw-grid i:nth-child(4) {
+    background: linear-gradient(rgb(226 238 255 / 0.05) 1px, transparent 1px) 0 0 / 20px 20px;
+    transform-origin: 100% 0;
+    animation-name: grid-across;
+    animation-delay: 250ms;
+  }
+
+  /* the sheet on the table, then home. --sheet-from is measured by the script */
+  [data-sheet] {
+    z-index: 1;
+    pointer-events: none;
+    animation: sheet-home 2150ms both;
+  }
+  .trace {
+    animation: pen-line calc(var(--pen) * var(--for)) calc(var(--pen-at) + var(--pen) * var(--at)) linear backwards;
+  }
+  .pen {
+    display: inline;
+    animation: pen-lift 180ms calc(var(--pen-at) + var(--pen)) both;
+  }
+  .pen-ink {
+    stroke-dasharray: 45 1100;
+    animation: pen-ink var(--pen) var(--pen-at) linear both;
+  }
+  .pen-tip {
+    stroke-dasharray: 0 1100;
+    animation: pen-tip var(--pen) var(--pen-at) linear both;
+  }
+
+  /* measurements stretch out, the callouts and the title block snap on one after another */
+  .measure-x,
+  .measure-y,
+  .snap {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .measure-x {
+    animation: run-across 300ms 760ms var(--ease-settle) both;
+  }
+  .measure-y {
+    animation: run-down 340ms 820ms var(--ease-settle) both;
+  }
+  .snap {
+    animation: snap-on 240ms 900ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  }
+  .measure-y ~ .snap,
+  g.snap:nth-of-type(4) {
+    animation-delay: 960ms;
+  }
+  g.snap:nth-of-type(5) {
+    animation-delay: 1040ms;
+  }
+  g.snap:nth-of-type(6) {
+    animation-delay: 1120ms;
+  }
+  g.snap:nth-of-type(7) {
+    animation-delay: 1200ms;
+  }
+
+  /* the clay tips land last, they keep bobbing the whole time */
+  .float {
+    animation-name: float, tip-on;
+    animation-duration: 4.5s, 320ms;
+    animation-timing-function: ease-in-out, cubic-bezier(0.2, 0.9, 0.3, 1.3);
+    animation-iteration-count: infinite, 1;
+    animation-delay: 0s, 1750ms;
+    animation-fill-mode: none, both;
+  }
+  .float:nth-of-type(2n) {
+    animation-delay: -1.5s, 1810ms;
+  }
+  .float:nth-of-type(3n) {
+    animation-delay: -3s, 1870ms;
+  }
+
+  /* the words come in as the sheet leaves the middle */
+  .blueprint > header,
+  [data-hero] .stagger > *,
+  [data-hero] ~ section {
+    animation: rise 480ms 1500ms var(--ease-settle) both;
+  }
+  [data-hero] .stagger > :nth-child(2) {
+    animation-delay: 1540ms;
+  }
+  [data-hero] .stagger > :nth-child(3) {
+    animation-delay: 1600ms;
+  }
+  [data-hero] .stagger > :nth-child(4) {
+    animation-delay: 1660ms;
+  }
+  [data-hero] .stagger > :nth-child(5) {
+    animation-delay: 1700ms;
+  }
+}
+
+/* for the one frame before the script has measured it, so it never shows in the wrong spot */
+html[data-entrance="on"]:not([style*="--sheet-from"]) [data-sheet] {
+  visibility: hidden;
+}
+
+/* once it's drawn it stays drawn */
+html[data-entrance="done"] [data-hero] :is(.trace, .stagger > *) {
+  animation: none;
+}
+
+/* the grid is already on its way when the page opens, so it never starts on an empty screen */
+@keyframes grid-down {
+  from {
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes grid-across {
+  from {
+    transform: scaleX(0.4);
+  }
+}
+
+@keyframes run-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes run-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pen-line {
+  from {
+    stroke-dashoffset: var(--start);
+  }
+}
+
+@keyframes pen-tip {
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+
+@keyframes pen-lift {
+  to {
+    opacity: 0;
+  }
+}
+
+/* the ink trails right behind the tip */
+@keyframes pen-ink {
+  from {
+    stroke-dashoffset: 45;
+  }
+  to {
+    stroke-dashoffset: -955;
+  }
+}
+
+@keyframes snap-on {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes tip-on {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+/* a slow drift while the pen works, then the table tips up flat and the sheet slides home */
+@keyframes sheet-home {
+  0% {
+    transform: var(--sheet-from, none) perspective(1100px) rotateX(38deg) rotateZ(-7deg);
+    animation-timing-function: ease-out;
+  }
+  58% {
+    transform: var(--sheet-from, none) perspective(1100px) rotateX(20deg) rotateZ(-3deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1);
+  }
+  97%,
+  100% {
+    transform: none;
+  }
+}
+
 /* the sign in drawing: yellow pulses ride the lines and the ring round the score glows as they arrive. still, the ring just sits there lit */
 .pulse {
   stroke-dasharray: 60 1000;
