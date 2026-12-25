@@ -20,6 +20,8 @@ test("pages pass the accessibility checks", async ({ page }) => {
     // let the content and the little entrance animations settle
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(700);
+    // the dashboard's opening is over the page for its first two seconds
+    await expect(page.locator(".way-in")).toBeHidden();
     expect(await problems(page), path).toEqual([]);
   }
 });

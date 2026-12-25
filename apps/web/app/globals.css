@@ -590,7 +590,7 @@ dialog[open]::backdrop {
   display: none;
 }
 
-html[data-entrance="on"] {
+html:is([data-entrance="on"], [data-entrance="in"]) {
   /* how long the pen takes and when it starts */
   --pen: 1000ms;
   --pen-at: 100ms;
@@ -630,12 +630,6 @@ html[data-entrance="on"] {
     animation-delay: 250ms;
   }
 
-  /* the sheet on the table, then home. --sheet-from is measured by the script */
-  [data-sheet] {
-    z-index: -1;
-    pointer-events: none;
-    animation: sheet-home 2150ms both;
-  }
   .trace {
     animation: pen-line calc(var(--pen) * var(--for)) calc(var(--pen-at) + var(--pen) * var(--at)) linear backwards;
   }
@@ -681,6 +675,16 @@ html[data-entrance="on"] {
   g.snap:nth-of-type(7) {
     animation-delay: 1200ms;
   }
+}
+
+/* only on the landing page: the sheet and the tips around it */
+html[data-entrance="on"] {
+  /* the sheet on the table, then home. --sheet-from is measured by the script */
+  [data-sheet] {
+    z-index: -1;
+    pointer-events: none;
+    animation: sheet-home 2150ms both;
+  }
 
   /* the clay tips land last, they keep bobbing the whole time */
   .float {
@@ -696,6 +700,60 @@ html[data-entrance="on"] {
   }
   .float:nth-of-type(3n) {
     animation-delay: -3s, 1870ms;
+  }
+}
+
+/* the way into the dashboard: the page gets drawn in the middle of the screen, then it opens and the dashboard is behind it */
+.way-in {
+  display: none;
+}
+
+html[data-entrance="in"] {
+  .way-in {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    animation: way-in-open 760ms 1360ms cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+  /* the page itself comes toward you as it opens */
+  .way-in-page {
+    width: min(78vw, 58vh);
+    height: auto;
+    overflow: visible;
+    animation: way-in-near 760ms 1360ms cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+  /* the dashboard sits a little further back and comes up to you */
+  .way-in ~ * main {
+    animation: way-in-back 860ms 1360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+/* a hole in the shape of the page, from nothing in the middle out past the edges of the screen */
+@keyframes way-in-open {
+  from {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%);
+  }
+  to {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 0 0, 100% 0, 100% 100%, 0 100%, 0 0);
+  }
+}
+
+@keyframes way-in-near {
+  to {
+    transform: scale(2.6);
+  }
+}
+
+@keyframes way-in-back {
+  from {
+    transform: scale(0.9);
+    transform-origin: 50% 40vh;
+  }
+  to {
+    transform: none;
+    transform-origin: 50% 40vh;
   }
 }
 

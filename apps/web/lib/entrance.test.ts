@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ENTRANCE_KEY, ENTRANCE_MS, ENTRANCE_SCRIPT } from "./entrance";
+import { ENTRANCE_KEY, ENTRANCE_MS, ENTRANCE_SCRIPT, WAY_IN_KEY, WAY_IN_MS } from "./entrance";
 
 const html = document.documentElement;
 const state = () => html.dataset.entrance;
@@ -71,7 +71,7 @@ describe("the landing page entrance", () => {
     expect(listening).toEqual([]);
   });
 
-  it.each(["/scan", "/sign-in", "/dashboard", "/scans/sample", "/privacy"])("never touches %s", (path) => {
+  it.each(["/scan", "/sign-in", "/tracker", "/scans/sample", "/privacy"])("never touches %s", (path) => {
     open(path);
     expect(state()).toBeUndefined();
     expect(sessionStorage.getItem(ENTRANCE_KEY)).toBeNull();
@@ -121,5 +121,41 @@ describe("the landing page entrance", () => {
     const second = press();
     link.dispatchEvent(second);
     expect(second.defaultPrevented).toBe(false);
+  });
+});
+
+describe("the way into the dashboard", () => {
+  it("plays once for someone signed in, even right after the landing page's own", () => {
+    open("/");
+    open("/dashboard");
+    expect(state()).toBe("in");
+    expect(sessionStorage.getItem(WAY_IN_KEY)).toBe("1");
+    open("/dashboard");
+    expect(state()).toBe("done");
+  });
+
+  it("takes itself away at the time limit and leaves nothing running", () => {
+    open("/dashboard");
+    vi.advanceTimersByTime(WAY_IN_MS);
+    expect(state()).toBe("done");
+    expect(listening).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("the tap that ends it never presses what was behind it", () => {
+    open("/dashboard");
+    const link = document.querySelector<HTMLElement>("#scan")!;
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(state()).toBe("done");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    window.dispatchEvent(new PointerEvent("pointercancel"));
+  });
+
+  it("stays off for less motion", () => {
+    less = true;
+    open("/dashboard");
+    expect(state()).toBeUndefined();
   });
 });
